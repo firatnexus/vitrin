@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.kotlin/
+# Never commit secrets. app/debug.keystore is intentionally committed (debug-only).
+*.jks
+release.keystore

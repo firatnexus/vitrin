@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400">
+  <title>Vitrin — your GitHub releases, on display</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F5F0E6"/>
+      <stop offset="1" stop-color="#EDE5D6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="400" fill="url(#g)"/>
+  <line x1="80" y1="330" x2="1120" y2="330" stroke="#DCD3C3" stroke-width="1"/>
+  <g transform="translate(80,96) scale(1.92)">
+    <rect width="108" height="108" rx="28" fill="#17140F"/>
+    <path fill="#F5F0E6" d="M37,73 L37,52 A17,17 0 0 1 71,52 L71,73 Z"/>
+    <path fill="#E0482B" d="M44.5,50 L50.4,50 L54,57.6 L57.6,50 L63.5,50 L54,68.5 Z"/>
+    <rect x="31.25" y="76.5" width="45.5" height="3.5" rx="1.75" fill="#F5F0E6"/>
+  </g>
+  <text x="340" y="215" font-family="'Instrument Serif', Georgia, 'Times New Roman', serif" font-size="128" fill="#17140F">Vitrin</text>
+  <text x="344" y="270" font-family="'Instrument Sans', 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#4A443B">Your GitHub releases, on display.</text>
+  <text x="80" y="365" font-family="'JetBrains Mono', Menlo, monospace" font-size="16" letter-spacing="3" fill="#857D70">PERSONAL APK STORE · ANDROID 8.0+ · MIT</text>
+  <circle cx="1080" cy="96" r="10" fill="#E0482B"/>
+</svg>

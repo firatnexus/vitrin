@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Vitrin</string>
+    <string name="today">Today</string>
+
+    <string name="tab_discover">Discover</string>
+    <string name="tab_updates">Updates</string>
+    <string name="tab_installed">Installed</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="action_get">Get</string>
+    <string name="action_update">Update</string>
+    <string name="action_open">Open</string>
+    <string name="action_install">Install</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel_download">Cancel download</string>
+    <string name="action_working">Working</string>
+    <string name="action_back">Back</string>
+    <string name="action_view">View</string>
+    <string name="action_change_token">Change token</string>
+    <string name="action_check_now">Check now</string>
+    <string name="action_notification_settings">Notifications</string>
+    <string name="action_allow_notifications">Allow notifications</string>
+    <string name="action_app_settings">App settings</string>
+    <string name="action_autostart">Autostart</string>
+    <string name="action_battery">Battery optimisation</string>
+    <string name="action_install_permission">Install permission</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_dismiss">Not now</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+
+    <string name="tag_new">New</string>
+    <string name="tag_update">Update</string>
+    <string name="tag_private">Private</string>
+    <string name="tag_prerelease">Pre-release</string>
+
+    <string name="section_updates">Updates available</string>
+    <string name="section_new">New arrivals</string>
+    <string name="section_all">All apps</string>
+    <string name="section_screens">Screenshots</string>
+    <string name="section_whats_new">What\'s new</string>
+    <string name="section_older">Previous versions</string>
+
+    <string name="kicker_count">%1$d in total</string>
+    <string name="kicker_new">First released recently</string>
+    <string name="kicker_latest">Latest update · %1$s</string>
+    <string name="kicker_featured">Featured</string>
+    <string name="kicker_from_readme">From the README</string>
+    <string name="kicker_last_check">Last checked %1$s</string>
+    <string name="kicker_synced">Synced with GitHub %1$s</string>
+
+    <string name="banner_cached">Showing the saved list from %1$s</string>
+    <string name="discover_error_title">Couldn\'t load your apps</string>
+    <string name="discover_empty_title">Nothing on display yet</string>
+    <string name="discover_empty_body">None of your repositories has a release with an .apk asset. Publish a release with an APK and pull down to refresh.</string>
+
+    <string name="updates_empty_title">Everything is up to date</string>
+    <string name="updates_empty_body">Vitrin checks in the background and sends a notification when a new version is ready.</string>
+    <string name="update_from_to">Installed %1$s → %2$s</string>
+    <string name="notif_card_title">Turn on update notifications</string>
+    <string name="notif_card_body">Without this permission Vitrin can still check, but it can\'t tell you when an update is ready.</string>
+
+    <string name="installed_empty_title">No installed apps yet</string>
+    <string name="installed_empty_body">Apps you install from Vitrin (or that match one of your repositories) appear here.</string>
+    <string name="installed_version">Installed %1$s</string>
+    <string name="installed_guessed">matched by name</string>
+    <string name="installed_guessed_long">Installed state was matched from the package name. It becomes exact after Vitrin downloads this app once.</string>
+    <string name="not_installed">Not installed</string>
+
+    <string name="detail_missing">This app is no longer in your list</string>
+    <string name="fact_version">Version</string>
+    <string name="fact_size">Size</string>
+    <string name="fact_date">Released</string>
+    <string name="no_notes">No release notes for this version.</string>
+    <string name="shots_empty_title">No screenshots</string>
+    <string name="shots_empty_body">The README has no images Vitrin can use. Add screenshots to the repository to show them here.</string>
+    <string name="link_repo">Repository</string>
+    <string name="link_release">Release page</string>
+    <string name="link_source">Source code</string>
+
+    <string name="progress_bytes">%1$s of %2$s</string>
+    <string name="tap_to_cancel">Tap the ring to cancel</string>
+    <string name="state_verifying">Verifying…</string>
+    <string name="state_installing">Waiting for confirmation…</string>
+    <string name="state_ready">Downloaded, ready to install</string>
+    <string name="state_success">Installed</string>
+    <string name="digest_available">SHA-256 is published by GitHub and will be checked</string>
+    <string name="digest_missing">GitHub published no SHA-256 for this file</string>
+    <string name="digest_ok">SHA-256 verified against GitHub</string>
+    <string name="digest_none_after">Not verified: GitHub published no SHA-256</string>
+
+    <string name="fail_digest">The downloaded file doesn\'t match GitHub\'s SHA-256. It was deleted for safety.</string>
+    <string name="fail_invalid_apk">This file isn\'t a valid APK.</string>
+    <string name="fail_downgrade">The installed version is newer than this release. Android doesn\'t allow downgrades without uninstalling.</string>
+    <string name="fail_storage">Not enough storage, or the file couldn\'t be written.</string>
+    <string name="fail_installer">Installation failed: %1$s</string>
+
+    <string name="sig_title">Signature doesn\'t match</string>
+    <string name="sig_body">This version is signed with a different key. Uninstall the old one first.</string>
+    <string name="sig_body2">Android only installs an update when it\'s signed with the same key as the installed app. Uninstalling removes that app\'s data.</string>
+    <string name="sig_uninstall">Go to uninstall</string>
+
+    <string name="error_unauthorized">The token is invalid or expired.</string>
+    <string name="error_forbidden">This token lacks the required permissions (Contents: Read-only, Metadata: Read-only).</string>
+    <string name="error_rate_limited">GitHub rate limit reached. Try again later.</string>
+    <string name="error_rate_limited_at">GitHub rate limit reached. It resets at %1$s.</string>
+    <string name="error_not_found">Not found on GitHub.</string>
+    <string name="error_offline">No internet connection.</string>
+    <string name="error_http">GitHub returned an error (HTTP %1$d).</string>
+    <string name="error_generic">Something went wrong while talking to GitHub.</string>
+    <string name="error_cannot_open">This app has no launchable screen.</string>
+
+    <string name="perm_kicker">One-time permission</string>
+    <string name="perm_title">Allow Vitrin to install apps</string>
+    <string name="perm_body">Android needs your permission before Vitrin can hand APKs to the system installer. Every installation still asks you to confirm.</string>
+    <string name="perm_step1">Tap “Open settings”.</string>
+    <string name="perm_step2">Turn on “Allow from this source” for Vitrin.</string>
+    <string name="perm_step3">Come back. The installation continues automatically.</string>
+    <string name="perm_open">Open settings</string>
+
+    <string name="set_vitrin">Vitrin</string>
+    <string name="self_ok">You\'re on Vitrin %1$s, the latest release.</string>
+    <string name="self_update">Vitrin %1$s is available.</string>
+    <string name="self_not_found">%1$s isn\'t in your list (no APK release, or the token doesn\'t cover it).</string>
+    <string name="set_appearance">Appearance</string>
+    <string name="set_theme">Theme</string>
+    <string name="set_language">Language</string>
+    <string name="set_motion">Motion</string>
+    <string name="set_motion_hint">Reduced: no parallax, springs or shared transitions; short fades only.</string>
+    <string name="opt_system">System</string>
+    <string name="opt_light">Light</string>
+    <string name="opt_dark">Dark</string>
+    <string name="opt_reduced">Reduced</string>
+    <string name="opt_full">Full</string>
+    <string name="opt_off">Off</string>
+    <string name="opt_hours">%1$dh</string>
+    <string name="set_updates">Background checks</string>
+    <string name="set_interval">Check every</string>
+    <string name="set_miui">Xiaomi · MIUI / HyperOS</string>
+    <string name="miui_intro">Xiaomi\'s battery manager can stop background checks and hide notifications. A two-minute fix:</string>
+    <string name="miui_step1">Settings → Apps → Manage apps → Vitrin → Battery saver → “No restrictions”.</string>
+    <string name="miui_step2">Same page → turn on “Autostart” (or use the Autostart button below).</string>
+    <string name="miui_step3">Notifications → allow Vitrin, and keep the “Updates” category on.</string>
+    <string name="miui_step4">Open recent apps, long-press Vitrin and tap the lock icon so it isn\'t cleared.</string>
+    <string name="miui_note">Menu names differ slightly between MIUI and HyperOS versions.</string>
+    <string name="set_account">Account</string>
+    <string name="account_signed_in">Signed in as @%1$s</string>
+    <string name="account_token_saved">A token is saved on this device.</string>
+    <string name="account_privacy">The token is encrypted with the Android Keystore and only sent to api.github.com.</string>
+    <string name="signout_title">Remove the token?</string>
+    <string name="signout_body">The token and the cached list are deleted from this device. Installed apps stay installed.</string>
+    <string name="set_about">About</string>
+    <string name="about_unofficial">Vitrin is not an official GitHub app and isn\'t affiliated with or endorsed by GitHub.</string>
+    <string name="about_license">MIT License · Instrument Serif, Instrument Sans and JetBrains Mono under the SIL Open Font License.</string>
+
+    <string name="onb_kicker">Personal app store</string>
+    <string name="onb_tagline">Your releases, on display.</string>
+    <string name="onb_body">Vitrin lists the APKs attached to releases in your own GitHub repositories, installs them with the system installer and tells you when there is an update.</string>
+    <string name="onb_steps_title">Create a fine-grained token</string>
+    <string name="onb_step1">GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</string>
+    <string name="onb_step2">Resource owner: your account. Repository access: All repositories (or only the ones you want in Vitrin).</string>
+    <string name="onb_step3">Repository permissions: Contents → Read-only. Metadata → Read-only (added automatically). Nothing else.</string>
+    <string name="onb_step4">Generate, copy the token and paste it below.</string>
+    <string name="onb_open_github">Open the token page on GitHub</string>
+    <string name="onb_token_label">Token</string>
+    <string name="onb_connect">Connect</string>
+    <string name="onb_connecting">Checking…</string>
+    <string name="onb_privacy">Stored only on this device, encrypted with the Android Keystore. Vitrin talks to GitHub\'s API and GitHub\'s file servers only. No analytics, no ads, no third parties.</string>
+
+    <string name="notif_channel">Updates</string>
+    <string name="notif_channel_desc">A new version of one of your apps is ready</string>
+    <string name="notif_update_title">%1$s %2$s is ready</string>
+    <string name="notif_update_text">Tap to see what\'s new and update.</string>
+
+    <string name="time_now">just now</string>
+    <plurals name="time_minutes">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="time_hours">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="time_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+</resources>

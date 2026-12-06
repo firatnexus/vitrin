@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today">Bugün</string>
+
+    <string name="tab_discover">Keşfet</string>
+    <string name="tab_updates">Güncellemeler</string>
+    <string name="tab_installed">Kurulu</string>
+    <string name="tab_settings">Ayarlar</string>
+
+    <string name="action_get">Al</string>
+    <string name="action_update">Güncelle</string>
+    <string name="action_open">Aç</string>
+    <string name="action_install">Kur</string>
+    <string name="action_retry">Tekrar</string>
+    <string name="action_cancel_download">İndirmeyi iptal et</string>
+    <string name="action_working">İşleniyor</string>
+    <string name="action_back">Geri</string>
+    <string name="action_view">Görüntüle</string>
+    <string name="action_change_token">Token\'ı değiştir</string>
+    <string name="action_check_now">Şimdi kontrol et</string>
+    <string name="action_notification_settings">Bildirimler</string>
+    <string name="action_allow_notifications">Bildirimlere izin ver</string>
+    <string name="action_app_settings">Uygulama ayarları</string>
+    <string name="action_autostart">Otomatik başlatma</string>
+    <string name="action_battery">Pil optimizasyonu</string>
+    <string name="action_install_permission">Kurulum izni</string>
+    <string name="action_continue">Devam</string>
+    <string name="action_dismiss">Şimdi değil</string>
+    <string name="action_show">Göster</string>
+    <string name="action_hide">Gizle</string>
+
+    <string name="tag_new">Yeni</string>
+    <string name="tag_update">Güncelleme</string>
+    <string name="tag_private">Özel</string>
+    <string name="tag_prerelease">Ön sürüm</string>
+
+    <string name="section_updates">Güncellemeler var</string>
+    <string name="section_new">Yeni çıkanlar</string>
+    <string name="section_all">Tüm uygulamalar</string>
+    <string name="section_screens">Ekran görüntüleri</string>
+    <string name="section_whats_new">Yenilikler</string>
+    <string name="section_older">Eski sürümler</string>
+
+    <string name="kicker_count">Toplam %1$d</string>
+    <string name="kicker_new">İlk sürümü yeni çıkanlar</string>
+    <string name="kicker_latest">Son güncellenen · %1$s</string>
+    <string name="kicker_featured">Öne çıkan</string>
+    <string name="kicker_from_readme">README\'den</string>
+    <string name="kicker_last_check">Son kontrol %1$s</string>
+    <string name="kicker_synced">GitHub ile eşitlendi: %1$s</string>
+
+    <string name="banner_cached">Kaydedilmiş liste gösteriliyor (%1$s)</string>
+    <string name="discover_error_title">Uygulamalar yüklenemedi</string>
+    <string name="discover_empty_title">Vitrin henüz boş</string>
+    <string name="discover_empty_body">Repolarının hiçbirinde .apk dosyası içeren bir release yok. APK\'lı bir release yayınla ve yenilemek için aşağı çek.</string>
+
+    <string name="updates_empty_title">Her şey güncel</string>
+    <string name="updates_empty_body">Vitrin arka planda kontrol eder ve yeni sürüm hazır olduğunda bildirim gönderir.</string>
+    <string name="update_from_to">Kurulu %1$s → %2$s</string>
+    <string name="notif_card_title">Güncelleme bildirimlerini aç</string>
+    <string name="notif_card_body">Bu izin olmadan Vitrin yine kontrol eder ama güncelleme hazır olduğunda sana haber veremez.</string>
+
+    <string name="installed_empty_title">Henüz kurulu uygulama yok</string>
+    <string name="installed_empty_body">Vitrin\'den kurduğun (veya repolarından biriyle eşleşen) uygulamalar burada görünür.</string>
+    <string name="installed_version">Kurulu %1$s</string>
+    <string name="installed_guessed">adla eşleşti</string>
+    <string name="installed_guessed_long">Kurulu durumu paket adından eşleştirildi. Vitrin bu uygulamayı bir kez indirince kesinleşir.</string>
+    <string name="not_installed">Kurulu değil</string>
+
+    <string name="detail_missing">Bu uygulama artık listende değil</string>
+    <string name="fact_version">Sürüm</string>
+    <string name="fact_size">Boyut</string>
+    <string name="fact_date">Yayın</string>
+    <string name="no_notes">Bu sürüm için release notu yok.</string>
+    <string name="shots_empty_title">Ekran görüntüsü yok</string>
+    <string name="shots_empty_body">README\'de Vitrin\'in kullanabileceği bir görsel yok. Burada görünmeleri için repoya ekran görüntüsü ekle.</string>
+    <string name="link_repo">Repo</string>
+    <string name="link_release">Release sayfası</string>
+    <string name="link_source">Kaynak kod</string>
+
+    <string name="progress_bytes">%1$s / %2$s</string>
+    <string name="tap_to_cancel">İptal için halkaya dokun</string>
+    <string name="state_verifying">Doğrulanıyor…</string>
+    <string name="state_installing">Onay bekleniyor…</string>
+    <string name="state_ready">İndirildi, kuruluma hazır</string>
+    <string name="state_success">Kuruldu</string>
+    <string name="digest_available">GitHub SHA-256 yayınlamış, indirmede doğrulanacak</string>
+    <string name="digest_missing">GitHub bu dosya için SHA-256 yayınlamamış</string>
+    <string name="digest_ok">SHA-256 GitHub ile doğrulandı</string>
+    <string name="digest_none_after">Doğrulanmadı: GitHub SHA-256 yayınlamamış</string>
+
+    <string name="fail_digest">İndirilen dosya GitHub\'ın SHA-256 değeriyle uyuşmuyor. Güvenlik için silindi.</string>
+    <string name="fail_invalid_apk">Bu dosya geçerli bir APK değil.</string>
+    <string name="fail_downgrade">Kurulu sürüm bu release\'ten daha yeni. Android, kaldırmadan eski sürüme dönmeye izin vermez.</string>
+    <string name="fail_storage">Yer yetersiz ya da dosya yazılamadı.</string>
+    <string name="fail_installer">Kurulum başarısız: %1$s</string>
+
+    <string name="sig_title">İmza uyuşmuyor</string>
+    <string name="sig_body">Bu sürüm farklı anahtarla imzalanmış, önce eskisini kaldırman gerekir.</string>
+    <string name="sig_body2">Android bir güncellemeyi yalnızca kurulu uygulamayla aynı anahtarla imzalanmışsa kurar. Kaldırmak o uygulamanın verilerini siler.</string>
+    <string name="sig_uninstall">Kaldırma ekranına git</string>
+
+    <string name="error_unauthorized">Token geçersiz ya da süresi dolmuş.</string>
+    <string name="error_forbidden">Bu token\'ın gerekli izinleri yok (Contents: Read-only, Metadata: Read-only).</string>
+    <string name="error_rate_limited">GitHub istek sınırına ulaşıldı. Biraz sonra tekrar dene.</string>
+    <string name="error_rate_limited_at">GitHub istek sınırına ulaşıldı. %1$s\'de sıfırlanır.</string>
+    <string name="error_not_found">GitHub\'da bulunamadı.</string>
+    <string name="error_offline">İnternet bağlantısı yok.</string>
+    <string name="error_http">GitHub bir hata döndürdü (HTTP %1$d).</string>
+    <string name="error_generic">GitHub ile konuşurken bir sorun oluştu.</string>
+    <string name="error_cannot_open">Bu uygulamanın açılabilir bir ekranı yok.</string>
+
+    <string name="perm_kicker">Tek seferlik izin</string>
+    <string name="perm_title">Vitrin\'in uygulama kurmasına izin ver</string>
+    <string name="perm_body">Vitrin\'in APK\'ları sistem yükleyicisine verebilmesi için Android senin iznini istiyor. Her kurulumda yine de onay istenir.</string>
+    <string name="perm_step1">“Ayarları aç”a dokun.</string>
+    <string name="perm_step2">Vitrin için “Bu kaynaktan izin ver”i aç.</string>
+    <string name="perm_step3">Geri dön. Kurulum kendiliğinden devam eder.</string>
+    <string name="perm_open">Ayarları aç</string>
+
+    <string name="set_vitrin">Vitrin</string>
+    <string name="self_ok">Vitrin %1$s kullanıyorsun, en güncel sürüm bu.</string>
+    <string name="self_update">Vitrin %1$s hazır.</string>
+    <string name="self_not_found">%1$s listende yok (APK\'lı release yok ya da token bu repoyu kapsamıyor).</string>
+    <string name="set_appearance">Görünüm</string>
+    <string name="set_theme">Tema</string>
+    <string name="set_language">Dil</string>
+    <string name="set_motion">Hareket</string>
+    <string name="set_motion_hint">Azaltılmış: parallax, yaylanma ve paylaşılan geçişler kapanır; yalnızca kısa geçişler kalır.</string>
+    <string name="opt_system">Sistem</string>
+    <string name="opt_light">Açık</string>
+    <string name="opt_dark">Koyu</string>
+    <string name="opt_reduced">Azalt</string>
+    <string name="opt_full">Tam</string>
+    <string name="opt_off">Kapalı</string>
+    <string name="opt_hours">%1$d sa</string>
+    <string name="set_updates">Arka plan kontrolü</string>
+    <string name="set_interval">Kontrol sıklığı</string>
+    <string name="set_miui">Xiaomi · MIUI / HyperOS</string>
+    <string name="miui_intro">Xiaomi\'nin pil yöneticisi arka plan kontrollerini durdurabilir ve bildirimleri gizleyebilir. İki dakikalık çözüm:</string>
+    <string name="miui_step1">Ayarlar → Uygulamalar → Uygulamaları yönet → Vitrin → Pil tasarrufu → “Kısıtlama yok”.</string>
+    <string name="miui_step2">Aynı sayfada “Otomatik başlatma”yı aç (ya da aşağıdaki Otomatik başlatma düğmesini kullan).</string>
+    <string name="miui_step3">Bildirimler → Vitrin\'e izin ver ve “Güncellemeler” kategorisini açık tut.</string>
+    <string name="miui_step4">Son uygulamalar ekranında Vitrin\'e uzun bas ve kilit simgesine dokun, böylece temizlenmez.</string>
+    <string name="miui_note">Menü adları MIUI ve HyperOS sürümleri arasında biraz farklı olabilir.</string>
+    <string name="set_account">Hesap</string>
+    <string name="account_signed_in">\@%1$s olarak bağlı</string>
+    <string name="account_token_saved">Bu cihazda kayıtlı bir token var.</string>
+    <string name="account_privacy">Token Android Keystore ile şifrelenir ve yalnızca api.github.com\'a gönderilir.</string>
+    <string name="signout_title">Token kaldırılsın mı?</string>
+    <string name="signout_body">Token ve önbellekteki liste bu cihazdan silinir. Kurulu uygulamalar kurulu kalır.</string>
+    <string name="set_about">Hakkında</string>
+    <string name="about_unofficial">Vitrin resmi bir GitHub uygulaması değildir; GitHub ile bağlantılı değildir ve GitHub tarafından onaylanmamıştır.</string>
+    <string name="about_license">MIT Lisansı · Instrument Serif, Instrument Sans ve JetBrains Mono, SIL Open Font License ile.</string>
+
+    <string name="onb_kicker">Kişisel uygulama mağazası</string>
+    <string name="onb_tagline">Release\'lerin, vitrinde.</string>
+    <string name="onb_body">Vitrin kendi GitHub repolarındaki release\'lere eklenmiş APK\'ları listeler, sistem yükleyicisiyle kurar ve güncelleme olduğunda haber verir.</string>
+    <string name="onb_steps_title">Fine-grained token oluştur</string>
+    <string name="onb_step1">GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</string>
+    <string name="onb_step2">Resource owner: kendi hesabın. Repository access: All repositories (ya da yalnızca Vitrin\'de görmek istediklerin).</string>
+    <string name="onb_step3">Repository permissions: Contents → Read-only. Metadata → Read-only (otomatik eklenir). Başka hiçbir şey.</string>
+    <string name="onb_step4">Generate\'e bas, token\'ı kopyala ve aşağıya yapıştır.</string>
+    <string name="onb_open_github">GitHub\'da token sayfasını aç</string>
+    <string name="onb_token_label">Token</string>
+    <string name="onb_connect">Bağlan</string>
+    <string name="onb_connecting">Kontrol ediliyor…</string>
+    <string name="onb_privacy">Yalnızca bu cihazda, Android Keystore ile şifreli saklanır. Vitrin sadece GitHub API\'si ve GitHub\'ın dosya sunucularıyla konuşur. Analitik, reklam veya üçüncü taraf yok.</string>
+
+    <string name="notif_channel">Güncellemeler</string>
+    <string name="notif_channel_desc">Uygulamalarından birinin yeni sürümü hazır</string>
+    <string name="notif_update_title">%1$s %2$s hazır</string>
+    <string name="notif_update_text">Yenilikleri görmek ve güncellemek için dokun.</string>
+
+    <string name="time_now">az önce</string>
+    <plurals name="time_minutes">
+        <item quantity="one">%d dakika önce</item>
+        <item quantity="other">%d dakika önce</item>
+    </plurals>
+    <plurals name="time_hours">
+        <item quantity="one">%d saat önce</item>
+        <item quantity="other">%d saat önce</item>
+    </plurals>
+    <plurals name="time_days">
+        <item quantity="one">%d gün önce</item>
+        <item quantity="other">%d gün önce</item>
+    </plurals>
+</resources>

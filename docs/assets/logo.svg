@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="216" height="216">
+  <title>Vitrin</title>
+  <rect width="108" height="108" rx="28" fill="#17140F"/>
+  <path fill="#F5F0E6" d="M37,73 L37,52 A17,17 0 0 1 71,52 L71,73 Z"/>
+  <path fill="#E0482B" d="M44.5,50 L50.4,50 L54,57.6 L57.6,50 L63.5,50 L54,68.5 Z"/>
+  <rect x="31.25" y="76.5" width="45.5" height="3.5" rx="1.75" fill="#F5F0E6"/>
+</svg>
