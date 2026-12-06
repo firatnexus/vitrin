@@ -34,8 +34,9 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(50)).background(c.surfaceAlt).padding(3.dp),
     ) {
         val w = maxWidth / options.size
-        val x by animateDpAsState(w * selected, motion(Motion.settle()), label = "seg")
-        Box(Modifier.offset(x = x).width(w).fillMaxHeight().clip(RoundedCornerShape(50)).background(c.surface))
+        val x = animateDpAsState(w * selected, motion(Motion.settle()), label = "seg")
+        // Lambda offset: the slide only re-places the pill (layout phase), no recomposition per frame.
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.value.roundToPx(), 0) }.width(w).fillMaxHeight().clip(RoundedCornerShape(50)).background(c.surface))
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { i, o ->
                 Box(

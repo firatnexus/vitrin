@@ -16,6 +16,9 @@ import com.firatnexus.vitrin.R
 import com.firatnexus.vitrin.data.AppEntry
 import com.firatnexus.vitrin.data.AppMeta
 import com.firatnexus.vitrin.data.AppStatus
+import com.firatnexus.vitrin.data.AppVerdict
+import com.firatnexus.vitrin.data.StatusReason
+import com.firatnexus.vitrin.data.displayName
 import com.firatnexus.vitrin.data.InstalledInfo
 import com.firatnexus.vitrin.install.TaskState
 
@@ -42,11 +45,43 @@ fun installedFor(key: String): InstalledInfo? {
 }
 
 @Composable
-fun statusFor(app: AppEntry): AppStatus {
+fun verdictFor(app: AppEntry): AppVerdict {
     val c = LocalContainer.current
     val inst = c.catalog.installed.collectAsState()
     val meta = c.catalog.meta.collectAsState()
-    return remember(app) { derivedStateOf { c.catalog.status(app, inst.value, meta.value) } }.value
+    val pre = c.catalog.includePreFlow.collectAsState()
+    return remember(app) {
+        derivedStateOf {
+            pre.value // re-evaluate when the pre-release setting changes
+            c.catalog.verdict(app, inst.value, meta.value)
+        }
+    }.value
+}
+
+@Composable
+fun statusFor(app: AppEntry): AppStatus = verdictFor(app).status
+
+/** Launcher label → APK label → README title → prettified repo name. */
+@Composable
+fun nameFor(app: AppEntry): String {
+    val c = LocalContainer.current
+    val inst = c.catalog.installed.collectAsState()
+    val meta = c.catalog.meta.collectAsState()
+    return remember(app) { derivedStateOf { displayName(app, meta.value[app.key], inst.value[app.key]) } }.value
+}
+
+@Composable
+fun reasonText(r: StatusReason): String? = when (r) {
+    StatusReason.NotInstalled -> null
+    StatusReason.NewerCode -> androidx.compose.ui.res.stringResource(R.string.reason_newer_code)
+    StatusReason.NewerName -> androidx.compose.ui.res.stringResource(R.string.reason_newer_name)
+    StatusReason.SameVersionNewBuild -> androidx.compose.ui.res.stringResource(R.string.reason_new_build)
+    StatusReason.NewerTag -> androidx.compose.ui.res.stringResource(R.string.reason_newer_tag)
+    StatusReason.SameFile -> androidx.compose.ui.res.stringResource(R.string.reason_same_file)
+    StatusReason.InstalledByVitrin -> androidx.compose.ui.res.stringResource(R.string.reason_by_vitrin)
+    StatusReason.UpToDate -> androidx.compose.ui.res.stringResource(R.string.reason_up_to_date)
+    StatusReason.InstalledNewer -> androidx.compose.ui.res.stringResource(R.string.reason_installed_newer)
+    StatusReason.PreIgnored -> androidx.compose.ui.res.stringResource(R.string.reason_pre_ignored)
 }
 
 class AppActions(

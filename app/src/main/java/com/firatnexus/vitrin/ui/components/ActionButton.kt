@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -101,6 +102,8 @@ fun ActionButton(
     size: ButtonSize = ButtonSize.Compact,
     celebrate: Boolean = false,
     onDark: Boolean = false,
+    /** Solid fill for the tonal states on a hero card (makes "Open" prominent). */
+    heroFill: Color? = null,
 ) {
     val c = V.colors
     val reduce = LocalReduceMotion.current
@@ -114,13 +117,15 @@ fun ActionButton(
     val bg by animateColorAsState(
         when {
             model.isRing -> Color.Transparent
+            heroFill != null -> heroFill
             tonal -> if (onDark) Color.White.copy(alpha = 0.18f) else c.surfaceAlt
             strong -> if (onDark) Color(0xFFFFF8EE) else c.ink
-            else -> accent
+            else -> accessibleFill(accent)
         },
         motion(tween(220)), label = "bg",
     )
     val fg = when {
+        heroFill != null -> Color(com.firatnexus.vitrin.ui.theme.Contrast.ensure(accent.darken(0.35f).toArgb(), heroFill.toArgb()))
         tonal -> if (onDark) Color(0xFFFFF8EE) else c.ink
         strong -> if (onDark) Color(0xFF17140F) else c.canvas
         else -> onAccent(accent)
@@ -215,8 +220,8 @@ fun ActionButton(
                 label = "content",
             ) { m ->
                 when (m) {
-                    is ButtonModel.Progress -> ProgressRing(m.value, accent, h, onDark)
-                    ButtonModel.Busy -> BusyRing(accent, h, onDark)
+                    is ButtonModel.Progress -> ProgressRing(m.value, accent, h, onDark, heroFill)
+                    ButtonModel.Busy -> BusyRing(accent, h, onDark, heroFill)
                     else -> Text(label, style = V.type.button.copy(fontSize = if (size == ButtonSize.Large) 16f.sp else 14f.sp), color = fg)
                 }
             }
@@ -227,12 +232,12 @@ fun ActionButton(
 private val Float.sp get() = androidx.compose.ui.unit.TextUnit(this, androidx.compose.ui.unit.TextUnitType.Sp)
 
 @Composable
-private fun ProgressRing(value: Float, accent: Color, d: androidx.compose.ui.unit.Dp, onDark: Boolean) {
+private fun ProgressRing(value: Float, accent: Color, d: androidx.compose.ui.unit.Dp, onDark: Boolean, ink: Color? = null) {
     val c = V.colors
     val p by animateFloatAsState(value, motion(spring(dampingRatio = 1f, stiffness = 120f)), label = "p")
-    val track = if (onDark) Color.White.copy(alpha = 0.25f) else c.hairline
-    val stopColor = if (onDark) Color(0xFFFFF8EE) else c.ink
-    val arc = if (onDark) Color(0xFFFFF8EE) else accent
+    val track = ink?.copy(alpha = 0.28f) ?: if (onDark) Color.White.copy(alpha = 0.25f) else c.hairline
+    val stopColor = ink ?: if (onDark) Color(0xFFFFF8EE) else c.ink
+    val arc = ink ?: if (onDark) Color(0xFFFFF8EE) else accent
     Canvas(Modifier.size(d)) {
         val sw = 3.dp.toPx()
         val inset = sw / 2 + 1.dp.toPx()
@@ -248,13 +253,13 @@ private fun ProgressRing(value: Float, accent: Color, d: androidx.compose.ui.uni
 }
 
 @Composable
-private fun BusyRing(accent: Color, d: androidx.compose.ui.unit.Dp, onDark: Boolean) {
+private fun BusyRing(accent: Color, d: androidx.compose.ui.unit.Dp, onDark: Boolean, ink: Color? = null) {
     val c = V.colors
     val reduce = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "busy")
     val rot by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "r")
-    val track = if (onDark) Color.White.copy(alpha = 0.25f) else c.hairline
-    val arc = if (onDark) Color(0xFFFFF8EE) else accent
+    val track = ink?.copy(alpha = 0.28f) ?: if (onDark) Color.White.copy(alpha = 0.25f) else c.hairline
+    val arc = ink ?: if (onDark) Color(0xFFFFF8EE) else accent
     Canvas(Modifier.size(d)) {
         val sw = 3.dp.toPx()
         val inset = sw / 2 + 1.dp.toPx()

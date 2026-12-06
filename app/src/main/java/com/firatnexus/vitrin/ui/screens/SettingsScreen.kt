@@ -43,8 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import com.firatnexus.vitrin.BuildConfig
 import com.firatnexus.vitrin.R
 import com.firatnexus.vitrin.data.AppStatus
@@ -64,8 +62,21 @@ import com.firatnexus.vitrin.ui.theme.V
 import com.firatnexus.vitrin.ui.theme.motion
 import com.firatnexus.vitrin.util.Versions
 import com.firatnexus.vitrin.work.UpdateScheduler
-import com.firatnexus.vitrin.work.UpdateWorker
 import kotlinx.coroutines.launch
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.border
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.firatnexus.vitrin.CheckResult
+import com.firatnexus.vitrin.ui.ghErrorText
+import com.firatnexus.vitrin.util.Format
+import java.time.Instant
 
 @Composable
 fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
@@ -152,15 +163,68 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
                 },
             )
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(R.string.action_check_now), {
-                    WorkManager.getInstance(ctx).enqueue(OneTimeWorkRequestBuilder<UpdateWorker>().build())
-                }, filled = false)
+            // "Check now" runs in the foreground: spinner, result line, last-check time, haptic.
+            var checking by remember { mutableStateOf(false) }
+            var result by remember { mutableStateOf<String?>(null) }
+            var resultIsError by remember { mutableStateOf(false) }
+            val view = LocalView.current
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                CheckNowButton(checking) {
+                    if (checking) return@CheckNowButton
+                    checking = true
+                    result = null
+                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    scope.launch {
+                        val r = container.checkForUpdates()
+                        checking = false
+                        when (r) {
+                            is CheckResult.Ok -> {
+                                resultIsError = false
+                                result = if (r.updates == 0) ctx.getString(R.string.check_none)
+                                else ctx.resources.getQuantityString(R.plurals.check_found, r.updates, r.updates)
+                                view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
+                            }
+                            is CheckResult.Failed -> {
+                                resultIsError = true
+                                result = ctx.getString(R.string.check_failed, ghErrorText(ctx, r.error))
+                                view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
+                            }
+                        }
+                    }
+                }
                 PillButton(stringResource(R.string.action_notification_settings), {
                     actions.safeStart(
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
                     ) { actions.appDetails() }
                 }, filled = false)
+            }
+            result?.let {
+                Text(
+                    it, style = V.type.body, color = if (resultIsError) c.danger else c.ink,
+                    modifier = Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            val last = settings?.lastCheck ?: 0L
+            Text(
+                if (last > 0) stringResource(R.string.check_last_at, Format.dateTime(ctx, Instant.ofEpochMilli(last)))
+                else stringResource(R.string.check_never),
+                style = V.type.bodySmall, color = c.ink3, modifier = Modifier.padding(top = 6.dp),
+            )
+
+            Spacer(Modifier.height(18.dp))
+            Hairline()
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.set_include_pre), style = V.type.body, color = c.ink)
+                    Text(stringResource(R.string.set_include_pre_hint), style = V.type.bodySmall, color = c.ink3)
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = settings?.includePre == true,
+                    onCheckedChange = { v -> scope.launch { container.settings.setIncludePre(v) } },
+                    colors = SwitchDefaults.colors(checkedTrackColor = c.brand, checkedThumbColor = c.onBrand),
+                )
             }
         }
 
@@ -221,6 +285,18 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
         // ---- About ------------------------------------------------------------------------
         Group(stringResource(R.string.set_about)) {
             Text("Vitrin ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = V.type.mono, color = c.ink)
+            val apps = st.catalog?.apps.orEmpty()
+            if (apps.isNotEmpty()) {
+                val bySource = apps.groupingBy { meta[it.key]?.takeIf { m -> m.iconPath != null }?.iconSource ?: "letter" }.eachCount()
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(
+                        R.string.icon_report,
+                        bySource["installed"] ?: 0, bySource["repo"] ?: 0, bySource["apk"] ?: 0, bySource["letter"] ?: 0,
+                    ),
+                    style = V.type.bodySmall, color = c.ink3,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.about_unofficial), style = V.type.bodySmall, color = c.ink2)
             Spacer(Modifier.height(4.dp))
@@ -250,6 +326,25 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
             dismissButton = {
                 TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.action_dismiss), color = c.ink, style = V.type.button) }
             },
+        )
+    }
+}
+
+@Composable
+private fun CheckNowButton(checking: Boolean, onClick: () -> Unit) {
+    val c = V.colors
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.hairline, RoundedCornerShape(50))
+            .clickable(enabled = !checking, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (checking) {
+            CircularProgressIndicator(Modifier.size(16.dp), color = c.brand, strokeWidth = 2.dp, trackColor = c.hairline)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(
+            stringResource(if (checking) R.string.check_running else R.string.action_check_now),
+            style = V.type.button, color = c.ink,
         )
     }
 }

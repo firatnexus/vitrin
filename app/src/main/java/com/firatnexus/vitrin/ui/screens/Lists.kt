@@ -69,9 +69,10 @@ fun UpdatesScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
     val st by container.catalog.state.collectAsState()
     val installed by container.catalog.installed.collectAsState()
     val meta by container.catalog.meta.collectAsState()
+    val includePre by container.catalog.includePreFlow.collectAsState()
     val settings by container.settings.settings.collectAsState(initial = null)
     val apps = st.catalog?.apps.orEmpty()
-    val updates = remember(apps, installed, meta) {
+    val updates = remember(apps, installed, meta, includePre) {
         apps.filter { container.catalog.status(it, installed, meta) == AppStatus.UpdateAvailable }
     }
     val played = remember { mutableSetOf<Any>() }
@@ -123,13 +124,13 @@ fun UpdatesScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
                         AppRow(
                             a, "updates", onOpen,
                             secondLine = stringResource(
-                                R.string.update_from_to, inst?.versionName ?: "?", Versions.display(a.latest.tag),
+                                R.string.update_from_to, inst?.versionName?.let(Versions::display) ?: "?", Versions.display(a.latest.tag),
                             ),
                             showDivider = false,
                         )
                         a.latest.body?.takeIf { it.isNotBlank() }?.let { body ->
                             MarkdownText(
-                                body, maxBlocks = 4,
+                                body, maxBlocks = 6, collapsedLines = 4,
                                 modifier = Modifier.padding(start = Space.gutter + 70.dp, end = Space.gutter, bottom = 18.dp),
                             )
                         }
@@ -147,7 +148,12 @@ fun InstalledScreen(onOpen: (AppEntry, String) -> Unit) {
     val st by container.catalog.state.collectAsState()
     val installed by container.catalog.installed.collectAsState()
     val apps = st.catalog?.apps.orEmpty()
-    val list = remember(apps, installed) { apps.filter { installed.containsKey(it.key) }.sortedBy { it.repo.name.lowercase() } }
+    val meta by container.catalog.meta.collectAsState()
+    val list = remember(apps, installed, meta) {
+        val collator = java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }
+        apps.filter { installed.containsKey(it.key) }
+            .sortedWith(compareBy(collator) { com.firatnexus.vitrin.data.displayName(it, meta[it.key], installed[it.key]) })
+    }
     val played = remember { mutableSetOf<Any>() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item("top") { Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars)) }
@@ -161,7 +167,6 @@ fun InstalledScreen(onOpen: (AppEntry, String) -> Unit) {
                 val inst = installed[a.key]
                 val line = buildString {
                     append(stringResource(R.string.installed_version, inst?.versionName ?: "?"))
-                    if (inst?.guessed == true) append("  ·  ").append(stringResource(R.string.installed_guessed))
                 }
                 AppRow(a, "installed", onOpen, Modifier.enterStagger("i-" + a.key, i, played), secondLine = line, showDivider = i < list.lastIndex)
             }

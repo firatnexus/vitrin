@@ -35,13 +35,20 @@ indir, sistem yükleyicisiyle kur ve yeni sürüm yayınlandığında bildirim a
   ana sayfa; *Yeni çıkanlar*, *Güncellemeler var* ve *Tüm uygulamalar* bölümleri.
 - **Keşfet** — son release'inde en az bir `.apk` bulunan, sana ait tüm repolar (public ve private, tüm
   sayfalar). Başka hesaplara ait repolar asla listelenmez ve kurulmaz.
-- **Detay** — ad, sürüm, boyut, tarih, Markdown release notları, README'den alınan ve tek tek oturan
-  yatay ekran görüntüsü galerisi (yoksa düzgün bir boş durum), eski sürümler.
+- **Detay** — ad, sürüm, boyut, tarih, Markdown release notları (uzun notlar ~8 satırdan sonra
+  "Devamını oku" ile açılır), `docs/screenshots/` klasöründen ya da README'den alınan **dikey telefon
+  ekran görüntüleri** galerisi (banner, logo, rozet, SVG ve yatay görseller elenir; uygun görsel yoksa
+  bölüm hiç gösterilmez), eski sürümler ve düğmenin neden Güncelle / Aç dediğinin açıklaması.
 - **Kurulum** — ilerleme halkalı, iptal edilebilir indirme; GitHub'ın yayınladığı asset digest'ine karşı
   SHA-256 doğrulaması; Android `PackageInstaller`. **Her kurulumda sistem onayı gelir**, hiçbir şey
   sessizce kurulmaz. "Bilinmeyen uygulamaları yükle" izni yoksa ayara yönlendiren net bir ekran.
-- Her uygulama için **Al / Güncelle / Aç** durumu; APK indirildikten sonra gerçek uygulama ikonu (öncesinde
-  harfli ikon), ikondan çıkarılan uygulamaya özel vurgu rengi.
+- **Al / Güncelle / Aç** durumu paket adı, versionCode, versionName ve — iki release aynı sürümü
+  içeriyorsa — kurulu dosyanın SHA-256'sı ile belirlenir. Etiket ile APK içindeki sürüm farklıysa
+  gösterilir ("Etiket v2.0.1 · uygulama 2.0.0 (kod 2)"). Ön sürümler (rc, beta, alpha) "Ön sürüm"
+  rozeti alır ve ayarlardan açılmadıkça güncelleme sayılmaz.
+- **Gerçek ad ve ikonlar** — kurulu uygulamanın launcher etiketi, yoksa README başlığı, yoksa
+  güzelleştirilmiş repo adı. İkonlar kurulu uygulamadan, repodaki bir PNG'den ya da release APK'sının
+  HTTP Range istekleriyle okunan birkaç kilobaytından gelir (bkz. [DESIGN.md](docs/DESIGN.md#real-app-icons-v020)).
 - **Güncellemeler sekmesi + arka plan kontrolü** (WorkManager: kapalı / 6 / 12 / 24 saat) ve
   “mira-atlas v0.2.0 hazır” gibi bildirimler. Ayarlarda MIUI / HyperOS pil rehberi.
 - **İmza uyuşmazlığı** kurulumdan önce tespit edilir ve açıklanır: “Bu sürüm farklı anahtarla imzalanmış,
@@ -59,7 +66,9 @@ indir, sistem yükleyicisiyle kur ve yeni sürüm yayınlandığında bildirim a
 3. Yanıtlar `ETag` ile diskte saklanır; sonraki istek `If-None-Match` ile gider (`304` istek sınırından düşmez).
 4. İndirme, release asset API'si (`Accept: application/octet-stream`) üzerinden yapılır ve GitHub'ın
    release CDN'ine yönlendirilir. Token yalnızca `api.github.com`'a gönderilir, CDN'e asla.
-5. İnen APK'nın SHA-256'sı alınır ve GitHub'ın asset için yayınladığı `digest` ile (varsa) karşılaştırılır,
+5. Her yenilemeden sonra Vitrin yeni release APK'larının manifestini HTTP Range istekleriyle okur
+   (paket adı, versionCode/versionName, etiket, ikon); dosyanın tamamını indirmez.
+6. İnen APK'nın SHA-256'sı alınır ve GitHub'ın asset için yayınladığı `digest` ile (varsa) karşılaştırılır,
    paket adı/sürüm/imza okunur, ardından `PackageInstaller`'a verilir.
 
 ## Kurulum
@@ -69,7 +78,7 @@ indir, sistem yükleyicisiyle kur ve yeni sürüm yayınlandığında bildirim a
 2. Android sorduğunda tarayıcına / dosya yöneticine bilinmeyen uygulama kurma izni ver.
 3. Vitrin'i aç ve bir token yapıştır (aşağıya bak).
 
-Derlemeler bu repodaki sabit bir debug anahtarıyla imzalanır; böylece yeni sürümler eskilerin üzerine güncelleme olarak kurulur.
+Derlemeler bu repodaki sabit bir anahtarla imzalanır; böylece yeni sürümler eskilerin üzerine güncelleme olarak kurulur.
 
 ## Token oluşturma
 
@@ -105,11 +114,14 @@ ekranını açar. Kaldırmak o uygulamanın verilerini siler.
 
 Bilgisayar gerekmez: GitHub Actions her push ve pull request'i derler (`.github/workflows/build.yml`):
 
-- JDK 17 ile `./gradlew assembleDebug`, artifact'lar 3 gün saklanır.
+- JDK 17 ile `./gradlew testReleaseUnitTest assembleRelease` (R8, kaynak küçültme, baseline profile),
+  artifact'lar 3 gün saklanır.
 - Gradle önbelleği yalnızca `main`'de yazılır.
 - `v*` etiketi atıldığında `vitrin-<sürüm>.apk` GitHub Release'e eklenir.
 
-Yerelde (isteğe bağlı): JDK 17 ve Android SDK (API 35) ile `./gradlew assembleDebug`.
+Yerelde (isteğe bağlı): JDK 17 ve Android SDK (API 35) ile `./gradlew assembleRelease`.
+Release derlemeleri repodaki sabit anahtarla (`app/debug.keystore`) imzalanır; eski Vitrin
+sürümlerinin üzerine güncelleme olarak kurulur.
 
 ## Teknoloji
 
@@ -122,7 +134,7 @@ Tasarım notları: [docs/DESIGN.md](docs/DESIGN.md).
 
 - Bu README'ye gerçek ekran görüntüleri
 - Uygulama sabitleme / gizleme, birden çok APK arasında seçim (ABI bölmeleri)
-- Uygulama bazında ön sürüm kanalı
+- Uygulama bazında ön sürüm kanalı (şimdilik tek bir genel ayar)
 - İsteğe bağlı release imzalı derlemeler
 
 ## Lisans

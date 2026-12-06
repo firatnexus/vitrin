@@ -21,6 +21,8 @@ data class Settings(
     val motion: MotionMode = MotionMode.System,
     val intervalHours: Int = 12,
     val lastCheck: Long = 0,
+    /** Count pre-releases (rc, beta…) as updates. Off by default. */
+    val includePre: Boolean = false,
 )
 
 class SettingsStore(private val context: Context) {
@@ -29,6 +31,7 @@ class SettingsStore(private val context: Context) {
     private val kInterval = intPreferencesKey("interval_hours")
     private val kNotified = stringSetPreferencesKey("notified")
     private val kLastCheck = longPreferencesKey("last_check")
+    private val kPre = androidx.datastore.preferences.core.booleanPreferencesKey("include_pre")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
@@ -36,6 +39,7 @@ class SettingsStore(private val context: Context) {
             motion = p[kMotion]?.let { runCatching { MotionMode.valueOf(it) }.getOrNull() } ?: MotionMode.System,
             intervalHours = p[kInterval] ?: 12,
             lastCheck = p[kLastCheck] ?: 0,
+            includePre = p[kPre] ?: false,
         )
     }
 
@@ -43,6 +47,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setTheme(m: ThemeMode) = context.dataStore.edit { it[kTheme] = m.name }
     suspend fun setMotion(m: MotionMode) = context.dataStore.edit { it[kMotion] = m.name }
     suspend fun setInterval(h: Int) = context.dataStore.edit { it[kInterval] = h }
+    suspend fun setIncludePre(v: Boolean) = context.dataStore.edit { it[kPre] = v }
     suspend fun setLastCheck(t: Long) = context.dataStore.edit { it[kLastCheck] = t }
 
     suspend fun notified(): Set<String> = context.dataStore.data.first()[kNotified] ?: emptySet()

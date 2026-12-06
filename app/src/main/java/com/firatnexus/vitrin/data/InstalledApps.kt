@@ -1,11 +1,12 @@
 package com.firatnexus.vitrin.data
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
+import java.io.File
+import java.security.MessageDigest
 
 /** Reads installed packages. All calls must run off the main thread. */
 class InstalledApps(private val context: Context) {
@@ -18,30 +19,28 @@ class InstalledApps(private val context: Context) {
         null
     }
 
-    fun userPackages(): List<PackageInfo> {
-        val all = if (Build.VERSION.SDK_INT >= 33) pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
-        else @Suppress("DEPRECATION") pm.getInstalledPackages(0)
-        return all.filter { (it.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM == 0 }
-    }
+    fun toInstalled(p: PackageInfo) = InstalledInfo(
+        packageName = p.packageName,
+        versionName = p.versionName,
+        versionCode = PackageInfoCompat.getLongVersionCode(p),
+        label = p.applicationInfo?.let { runCatching { it.loadLabel(pm).toString() }.getOrNull() },
+        lastUpdateTime = p.lastUpdateTime,
+    )
 
-    fun toInstalled(p: PackageInfo, guessed: Boolean) =
-        InstalledInfo(p.packageName, p.versionName, PackageInfoCompat.getLongVersionCode(p), guessed)
+    /** SHA-256 of the installed base APK (readable by any app on Android). */
+    fun sha256(p: PackageInfo): String? = runCatching {
+        val f = File(p.applicationInfo?.sourceDir ?: return null)
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().buffered(256 * 1024).use { input ->
+            val buf = ByteArray(128 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        md.digest().joinToString("") { "%02x".format(it) }
+    }.getOrNull()
 
     fun launchIntent(pkg: String) = pm.getLaunchIntentForPackage(pkg)
-
-    companion object {
-        fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
-
-        /**
-         * Best-effort match for apps that were installed before Vitrin knew their package name:
-         * repo "mira-atlas" matches "com.example.miraatlas" (last segment). Replaced by the real
-         * package name as soon as the APK is downloaded once.
-         */
-        fun guessMatches(repoName: String, packageName: String): Boolean {
-            val r = normalize(repoName)
-            if (r.length < 4) return false
-            val last = normalize(packageName.substringAfterLast('.'))
-            return last == r
-        }
-    }
 }

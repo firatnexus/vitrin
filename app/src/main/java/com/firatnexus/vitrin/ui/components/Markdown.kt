@@ -31,6 +31,23 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.firatnexus.vitrin.R
 import com.firatnexus.vitrin.ui.theme.MonoFamily
 import com.firatnexus.vitrin.ui.theme.V
 
@@ -62,6 +79,9 @@ object Md {
         val lines = cleanHtml(src.replace("\r\n", "\n")).lines()
         var i = 0
         val para = StringBuilder()
+        // True while the previous line was a list item: plain follow-up lines (lazy continuation
+        // or soft line breaks) belong to that item instead of starting a new paragraph.
+        var inItem = false
         fun flush() {
             if (para.isNotBlank()) out += Block.Para(para.toString().trim())
             para.clear()
@@ -82,7 +102,12 @@ object Md {
                     }
                     out += Block.Code(sb.toString().trimEnd())
                 }
-                t.isEmpty() -> flush()
+                t.isEmpty() -> {
+                    flush()
+                    // A blank line ends the item unless the next line is indented (multi-paragraph item).
+                    val next = lines.getOrNull(i + 1)
+                    if (next == null || next.isBlank() || next.length - next.trimStart().length < 2) inItem = false
+                }
                 t.startsWith("#") && t.trimStart('#').startsWith(" ") -> {
                     flush()
                     val lvl = t.takeWhile { it == '#' }.length.coerceAtMost(6)
@@ -115,22 +140,38 @@ object Md {
                     val check = m.groupValues[1]
                     val marker = when (check) { "" -> "•"; " " -> "☐"; else -> "☑" }
                     out += Block.Bullet(m.groupValues[2], indent / 2, marker)
+                    inItem = true
+                    i++
+                    continue
                 }
                 ordered.matches(t) -> {
                     flush()
                     val m = ordered.find(t)!!
                     out += Block.Bullet(m.groupValues[2], indent / 2, m.groupValues[1] + ".")
+                    inItem = true
+                    i++
+                    continue
+                }
+                inItem && out.lastOrNull() is Block.Bullet && para.isEmpty() -> {
+                    val last = out.removeAt(out.lastIndex) as Block.Bullet
+                    out += last.copy(text = (last.text.trimEnd() + " " + t).trim())
+                    i++
+                    continue
                 }
                 else -> {
                     if (para.isNotEmpty()) para.append(' ')
                     para.append(t)
                 }
             }
+            if (t.isNotEmpty()) inItem = false
             i++
         }
         flush()
         return out
     }
+
+    /** 1.2, v2.0.1, 1.1.1-beta.6 … rendered in mono so the dots keep their width. */
+    private val versionTok = Regex("""v?\d+(?:\.\d+)+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?""")
 
     private val autolink = Regex("""https?://[^\s)<>\]]+""")
 
@@ -202,14 +243,80 @@ object Md {
                     withLink(LinkAnnotation.Url(url, linkStyle())) { append(shown) }
                     i += url.length
                 }
+                (ch.isDigit() || ch == 'v') && (i == 0 || !(s[i - 1].isLetterOrDigit() || s[i - 1] == '.')) -> {
+                    val m = versionTok.find(s, i)?.takeIf { it.range.first == i }
+                    val after = m?.let { s.getOrNull(it.range.last + 1) }
+                    if (m != null && (after == null || !after.isLetterOrDigit())) {
+                        withStyle(SpanStyle(fontFamily = MonoFamily, fontSize = 0.92.em, letterSpacing = 0.sp)) { append(m.value) }
+                        i = m.range.last + 1
+                    } else { append(ch); i++ }
+                }
                 else -> { append(ch); i++ }
             }
         }
     }
 }
 
+/**
+ * Release notes. With [collapsedLines] > 0 long notes are cut after about that many body lines
+ * (measured, not guessed) and get a "Read more" / "Show less" toggle.
+ */
 @Composable
-fun MarkdownText(source: String, modifier: Modifier = Modifier, link: Color = V.colors.brand, maxBlocks: Int = Int.MAX_VALUE) {
+fun MarkdownText(
+    source: String,
+    modifier: Modifier = Modifier,
+    link: Color = V.colors.brand,
+    maxBlocks: Int = Int.MAX_VALUE,
+    collapsedLines: Int = 0,
+    fade: Color = V.colors.canvas,
+) {
+    if (collapsedLines <= 0) {
+        MarkdownBlocks(source, modifier, link, maxBlocks)
+        return
+    }
+    val density = LocalDensity.current
+    val limitPx = with(density) { (V.type.body.lineHeight.toPx() * collapsedLines).toInt() }
+    var expanded by rememberSaveable(source) { mutableStateOf(false) }
+    var overflows by remember(source) { mutableStateOf(false) }
+    Column(modifier) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .clipToBounds()
+                .layout { m, cons ->
+                    val p = m.measure(cons.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                    val over = p.height > limitPx + limitPx / 8
+                    if (over != overflows) overflows = over
+                    val h = if (expanded || !over) p.height else limitPx
+                    layout(p.width, h) { p.place(0, 0) }
+                }
+                .drawWithContent {
+                    drawContent()
+                    if (overflows && !expanded) {
+                        val fh = size.height.coerceAtMost(48.dp.toPx())
+                        drawRect(
+                            Brush.verticalGradient(listOf(fade.copy(alpha = 0f), fade), startY = size.height - fh, endY = size.height),
+                            topLeft = Offset(0f, size.height - fh),
+                        )
+                    }
+                },
+        ) {
+            MarkdownBlocks(source, Modifier.fillMaxWidth(), link, maxBlocks)
+        }
+        if (overflows) {
+            TextAction(
+                stringResource(if (expanded) R.string.notes_less else R.string.notes_more),
+                onClick = { expanded = !expanded },
+                color = link,
+                modifier = Modifier.padding(top = 4.dp).offset(x = (-12).dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MarkdownBlocks(source: String, modifier: Modifier, link: Color, maxBlocks: Int) {
     val c = V.colors
     val t = V.type
     val blocks = remember(source) { Md.parse(source) }

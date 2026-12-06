@@ -3,9 +3,10 @@ package com.firatnexus.vitrin.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 
-/** "Warm Gallery" palette — see docs/DESIGN.md. */
+/** "Warm Gallery" palette — see docs/DESIGN.md (all text pairs checked for WCAG AA 4.5:1). */
 @Immutable
 data class VitrinColors(
     val canvas: Color,
@@ -15,10 +16,15 @@ data class VitrinColors(
     val ink: Color,
     val ink2: Color,
     val ink3: Color,
+    /** Brand vermilion; safe as text on canvas/surface and as a fill under [onBrand]. */
     val brand: Color,
+    val onBrand: Color,
     val positive: Color,
     val danger: Color,
     val isDark: Boolean,
+    /** How much of an app's accent tints surfaces and glows (stronger in dark). */
+    val accentTint: Float,
+    val accentGlow: Float,
 )
 
 val LightColors = VitrinColors(
@@ -28,26 +34,36 @@ val LightColors = VitrinColors(
     hairline = Color(0xFFDCD3C3),
     ink = Color(0xFF17140F),
     ink2 = Color(0xFF4A443B),
-    ink3 = Color(0xFF857D70),
-    brand = Color(0xFFE0482B),
-    positive = Color(0xFF3F7A4F),
+    ink3 = Color(0xFF675F53),
+    brand = Color(0xFFB53A1F),
+    onBrand = Color(0xFFFFFFFF),
+    positive = Color(0xFF2F6B40),
     danger = Color(0xFFB3261E),
     isDark = false,
+    accentTint = 0.06f,
+    accentGlow = 0.10f,
 )
 
+/** "Ember night": warm, slightly red-tinted dark instead of cold grey or dull brown. */
 val DarkColors = VitrinColors(
-    canvas = Color(0xFF14120E),
-    surface = Color(0xFF1D1A15),
-    surfaceAlt = Color(0xFF29251E),
-    hairline = Color(0xFF38322A),
-    ink = Color(0xFFF3EDE2),
-    ink2 = Color(0xFFC6BDAE),
-    ink3 = Color(0xFF8E8678),
-    brand = Color(0xFFF0603F),
-    positive = Color(0xFF7FB98C),
-    danger = Color(0xFFF2B8B5),
+    canvas = Color(0xFF1C1210),
+    surface = Color(0xFF271A16),
+    surfaceAlt = Color(0xFF35231E),
+    hairline = Color(0xFF523831),
+    ink = Color(0xFFFFF3EA),
+    ink2 = Color(0xFFEBD5C7),
+    ink3 = Color(0xFFBC9F90),
+    brand = Color(0xFFFF6B47),
+    onBrand = Color(0xFF120C0A),
+    positive = Color(0xFF8FD3A0),
+    danger = Color(0xFFFFB4AB),
     isDark = true,
+    accentTint = 0.14f,
+    accentGlow = 0.28f,
 )
+
+/** Accent text that stays ≥ 4.5:1 on [bg]. */
+fun Color.readableOn(bg: Color): Color = Color(Contrast.ensure(toArgb(), bg.toArgb()))
 
 object Space {
     val xs = 4.dp

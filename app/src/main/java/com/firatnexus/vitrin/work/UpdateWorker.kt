@@ -29,14 +29,20 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
     override suspend fun doWork(): Result {
         val c = (applicationContext as VitrinApp).container
         if (!c.tokens.hasToken()) return Result.success()
-        val err = c.catalog.refresh()
-        c.settings.setLastCheck(System.currentTimeMillis())
-        if (err is GhError.Offline || err is GhError.RateLimited) return Result.retry()
-        if (err != null) return Result.success()
+        val result = c.checkForUpdates()
+        if (result is com.firatnexus.vitrin.CheckResult.Failed) {
+            val err = result.error
+            return if (err is GhError.Offline || err is GhError.RateLimited) Result.retry() else Result.success()
+        }
         val updates = c.catalog.updates()
         val seen = c.settings.notified()
         val fresh = updates.filter { "${it.key}@${it.latest.tag}" !in seen }
-        fresh.forEach { Notifications.update(applicationContext, it.key, it.repo.name, Versions.display(it.latest.tag)) }
+        val meta = c.catalog.meta.value
+        val inst = c.catalog.installed.value
+        fresh.forEach {
+            val name = com.firatnexus.vitrin.data.displayName(it, meta[it.key], inst[it.key])
+            Notifications.update(applicationContext, it.key, name, Versions.display(it.latest.tag))
+        }
         c.settings.addNotified(fresh.map { "${it.key}@${it.latest.tag}" })
         return Result.success()
     }

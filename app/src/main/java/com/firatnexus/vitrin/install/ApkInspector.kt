@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import java.io.File
 import java.security.MessageDigest
@@ -20,6 +19,7 @@ data class ApkFacts(
     val iconPath: String?,
     val accent: Int?,
     val signers: Set<String>?,
+    val iconFullBleed: Boolean = false,
 )
 
 object ApkInspector {
@@ -66,24 +66,18 @@ object ApkInspector {
         ai.publicSourceDir = apk.path
 
         val label = runCatching { ai.loadLabel(pm).toString() }.getOrDefault(pi.packageName)
-        var iconPath: String? = null
-        var accent: Int? = null
-        runCatching {
-            val bmp = ai.loadIcon(pm).toBitmap(192, 192, Bitmap.Config.ARGB_8888)
-            val dir = File(context.filesDir, "icons").apply { mkdirs() }
-            val out = File(dir, "$iconKey.png")
-            out.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            iconPath = out.path
-            accent = accentFrom(bmp)
-        }
+        val dir = File(context.filesDir, "icons").apply { mkdirs() }
+        val rendered = com.firatnexus.vitrin.apk.IconRender.loadIcon(pm, ai)
+            ?.let { com.firatnexus.vitrin.apk.IconRender.render(it, File(dir, "$iconKey.png")) }
         return ApkFacts(
             packageName = pi.packageName,
             versionName = pi.versionName,
             versionCode = PackageInfoCompat.getLongVersionCode(pi),
             label = label,
-            iconPath = iconPath,
-            accent = accent,
+            iconPath = rendered?.file?.path,
+            accent = rendered?.accent,
             signers = signerDigests(pi),
+            iconFullBleed = rendered?.fullBleed ?: false,
         )
     }
 
