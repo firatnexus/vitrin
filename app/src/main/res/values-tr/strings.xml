@@ -45,7 +45,6 @@
     <string name="kicker_new">İlk sürümü yeni çıkanlar</string>
     <string name="kicker_latest">Son güncellenen · %1$s</string>
     <string name="kicker_featured">Öne çıkan</string>
-    <string name="kicker_from_readme">README\'den</string>
     <string name="kicker_last_check">Son kontrol %1$s</string>
     <string name="kicker_synced">GitHub ile eşitlendi: %1$s</string>
 
@@ -63,8 +62,6 @@
     <string name="installed_empty_title">Henüz kurulu uygulama yok</string>
     <string name="installed_empty_body">Vitrin\'den kurduğun (veya repolarından biriyle eşleşen) uygulamalar burada görünür.</string>
     <string name="installed_version">Kurulu %1$s</string>
-    <string name="installed_guessed">adla eşleşti</string>
-    <string name="installed_guessed_long">Kurulu durumu paket adından eşleştirildi. Vitrin bu uygulamayı bir kez indirince kesinleşir.</string>
     <string name="not_installed">Kurulu değil</string>
 
     <string name="detail_missing">Bu uygulama artık listende değil</string>
@@ -72,8 +69,6 @@
     <string name="fact_size">Boyut</string>
     <string name="fact_date">Yayın</string>
     <string name="no_notes">Bu sürüm için release notu yok.</string>
-    <string name="shots_empty_title">Ekran görüntüsü yok</string>
-    <string name="shots_empty_body">README\'de Vitrin\'in kullanabileceği bir görsel yok. Burada görünmeleri için repoya ekran görüntüsü ekle.</string>
     <string name="link_repo">Repo</string>
     <string name="link_release">Release sayfası</string>
     <string name="link_source">Kaynak kod</string>
@@ -185,4 +180,29 @@
         <item quantity="one">%d gün önce</item>
         <item quantity="other">%d gün önce</item>
     </plurals>
+    <string name="kicker_from_repo">Repodan</string>
+    <string name="notes_more">Devamını oku</string>
+    <string name="notes_less">Daha az</string>
+    <string name="reason_newer_code">Release APK\'sının sürüm kodu kurulu uygulamadan yüksek.</string>
+    <string name="reason_newer_name">Release APK\'sı kurulu uygulamadan daha yeni bir sürüm adı bildiriyor.</string>
+    <string name="reason_new_build">İçindeki uygulama aynı sürümü bildiriyor ama bu release daha yeni ve farklı bir derleme (SHA-256 kurulu dosyadan farklı).</string>
+    <string name="reason_newer_tag">Release etiketi kurulu sürümden yeni. APK henüz okunmadı.</string>
+    <string name="reason_same_file">Kurulu dosya bu release ile birebir aynı (aynı SHA-256).</string>
+    <string name="reason_by_vitrin">Bu release\'i Vitrin kurdu.</string>
+    <string name="reason_up_to_date">Kurulu sürüm bu release ile aynı.</string>
+    <string name="reason_installed_newer">Kurulu sürüm bu release\'ten daha yeni.</string>
+    <string name="reason_pre_ignored">Daha yeni bir ön sürüm var. Ön sürümler güncelleme sayılmıyor (Ayarlar).</string>
+    <string name="tag_vs_app">Etiket %1$s · uygulama %2$s (kod %3$d)</string>
+    <string name="check_running">Kontrol ediliyor…</string>
+    <string name="check_none">Güncelleme yok</string>
+    <plurals name="check_found">
+        <item quantity="one">%d güncelleme</item>
+        <item quantity="other">%d güncelleme</item>
+    </plurals>
+    <string name="check_failed">Kontrol başarısız: %1$s</string>
+    <string name="check_last_at">Son kontrol: %1$s</string>
+    <string name="check_never">Henüz kontrol edilmedi</string>
+    <string name="set_include_pre">Ön sürümleri güncelleme say</string>
+    <string name="set_include_pre_hint">rc, beta, alpha ve ön sürüm olarak işaretli release\'ler. Varsayılan olarak kapalı.</string>
+    <string name="icon_report">İkonlar: %1$d kurulu uygulamadan · %2$d repodan · %3$d release APK\'sından · %4$d harf ikonu</string>
 </resources>

@@ -52,3 +52,9 @@ data class GhRelease(
     @SerialName("html_url") val htmlUrl: String,
     val assets: List<GhAsset> = emptyList(),
 )
+
+@Serializable
+data class GhTreeItem(val path: String, val type: String, val sha: String, val size: Long? = null)
+
+@Serializable
+data class GhTree(val sha: String, val tree: List<GhTreeItem> = emptyList(), val truncated: Boolean = false)

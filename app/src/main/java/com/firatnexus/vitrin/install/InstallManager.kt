@@ -48,7 +48,7 @@ sealed class TaskState {
     }
     data object Verifying : TaskState()
     /** [verified]: true = sha256 matched GitHub's digest, null = GitHub published no digest. */
-    data class Ready(val file: File, val facts: ApkFacts, val verified: Boolean?) : TaskState()
+    data class Ready(val file: File, val facts: ApkFacts, val verified: Boolean?, val assetId: Long = 0) : TaskState()
     data object Installing : TaskState()
     data object Success : TaskState()
     data class Failed(val reason: FailReason) : TaskState()
@@ -102,19 +102,23 @@ class InstallManager(
                             set(key, TaskState.Failed(FailReason.InvalidApk))
                             return@launch
                         }
-                        repo.putMeta(
-                            key,
-                            AppMeta(
+                        repo.updateMeta(key) { m ->
+                            m.copy(
                                 packageName = facts.packageName,
+                                packageSource = "apk",
                                 versionName = facts.versionName,
                                 versionCode = facts.versionCode,
                                 assetId = asset.id,
-                                iconPath = facts.iconPath,
-                                accent = facts.accent,
-                            ),
-                        )
+                                apkLabel = facts.label.takeIf { it != facts.packageName } ?: m.apkLabel,
+                            ).let { c ->
+                                // Keep an icon from the installed app; otherwise use the one from this APK.
+                                if (facts.iconPath != null && m.iconSource != "installed") {
+                                    c.copy(iconPath = facts.iconPath, iconSource = "apk", iconStamp = "apk:${asset.id}", iconFullBleed = facts.iconFullBleed, accent = facts.accent)
+                                } else c
+                            }
+                        }
                         repo.refreshInstalled()
-                        set(key, TaskState.Ready(target, facts, verified))
+                        set(key, TaskState.Ready(target, facts, verified, asset.id))
                     }
             } catch (e: CancellationException) {
                 part.delete()
@@ -247,7 +251,9 @@ class InstallManager(
         when (status) {
             PackageInstaller.STATUS_SUCCESS -> {
                 set(key, TaskState.Success)
+                val done = readyBackup[key]
                 scope.launch {
+                    if (done != null) repo.recordInstalled(key, done.assetId, done.facts.packageName)
                     repo.refreshInstalled()
                     withContext(Dispatchers.IO) { cleanupApks() }
                 }

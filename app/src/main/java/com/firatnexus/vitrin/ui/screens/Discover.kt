@@ -38,6 +38,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.toArgb
+import com.firatnexus.vitrin.ui.nameFor
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -98,6 +101,7 @@ fun DiscoverScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
     val st by container.catalog.state.collectAsState()
     val installed by container.catalog.installed.collectAsState()
     val meta by container.catalog.meta.collectAsState()
+    val includePre by container.catalog.includePreFlow.collectAsState()
     val listState = rememberLazyListState()
     val played = remember { mutableSetOf<Any>() }
     val apps = st.catalog?.apps.orEmpty()
@@ -106,8 +110,11 @@ fun DiscoverScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
     val newest = remember(apps) {
         apps.sortedByDescending { it.releases.lastOrNull()?.publishedAt ?: "" }.take(8)
     }
-    val alphabetical = remember(apps) { apps.sortedBy { it.repo.name.lowercase() } }
-    val updates = remember(apps, installed, meta) {
+    val alphabetical = remember(apps, installed, meta) {
+        val collator = java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }
+        apps.sortedWith(compareBy(collator) { com.firatnexus.vitrin.data.displayName(it, meta[it.key], installed[it.key]) })
+    }
+    val updates = remember(apps, installed, meta, includePre) {
         apps.filter { container.catalog.status(it, installed, meta) == com.firatnexus.vitrin.data.AppStatus.UpdateAvailable }
     }
 
@@ -280,10 +287,11 @@ private fun FeaturedCard(app: AppEntry, page: Int, pager: PagerState, listState:
     val actions = LocalActions.current
     val accent = accentFor(app, meta)
     val fg = onAccent(accent)
-    val onDark = fg != Color(0xFF17140F)
+    val onDark = fg.toArgb() != com.firatnexus.vitrin.ui.theme.Contrast.DARK_ON
+    val name = nameFor(app)
     val key = "featured-${app.key}"
     val bg = remember(accent) {
-        Brush.verticalGradient(listOf(accent.lighten(0.10f), accent, accent.darken(0.30f)))
+        Brush.verticalGradient(listOf(accent.lighten(0.10f), accent, accent.darken(0.34f)))
     }
     fun offset() = ((pager.currentPage - page) + pager.currentPageOffsetFraction)
 
@@ -302,7 +310,7 @@ private fun FeaturedCard(app: AppEntry, page: Int, pager: PagerState, listState:
     ) {
         // Art layer: moves slower than the card both horizontally (pager) and vertically (scroll).
         Box(
-            Modifier.fillMaxWidth().height(300.dp).graphicsLayer {
+            Modifier.fillMaxWidth().height(262.dp).graphicsLayer {
                 translationX = offset() * size.width * 0.38f
                 val first = listState.firstVisibleItemIndex
                 val dy = if (first == itemIndex) listState.firstVisibleItemScrollOffset.toFloat() else 0f
@@ -310,20 +318,29 @@ private fun FeaturedCard(app: AppEntry, page: Int, pager: PagerState, listState:
             },
             contentAlignment = Alignment.Center,
         ) {
+            // The arch lives only in the art area and fades out before the text block starts,
+            // so no line runs through the title or description.
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 val l = w * 0.22f
                 val r = w * 0.78f
                 val arch = Path().apply {
-                    moveTo(l, h * 1.1f); lineTo(l, h * 0.46f)
-                    cubicTo(l, h * 0.02f, r, h * 0.02f, r, h * 0.46f); lineTo(r, h * 1.1f); close()
+                    moveTo(l, h * 0.86f); lineTo(l, h * 0.46f)
+                    cubicTo(l, h * 0.02f, r, h * 0.02f, r, h * 0.46f); lineTo(r, h * 0.86f)
                 }
-                drawPath(arch, fg.copy(alpha = 0.08f))
-                drawPath(arch, fg.copy(alpha = 0.22f), style = Stroke(1.5.dp.toPx()))
+                val fadeOut = Brush.verticalGradient(0f to fg.copy(alpha = 0.24f), 0.6f to fg.copy(alpha = 0.16f), 0.86f to Color.Transparent, startY = 0f, endY = h)
+                val fillFade = Brush.verticalGradient(0f to fg.copy(alpha = 0.08f), 0.86f to Color.Transparent, startY = 0f, endY = h)
+                drawPath(Path().apply { addPath(arch); close() }, fillFade)
+                drawPath(arch, fadeOut, style = Stroke(1.5.dp.toPx()))
+                // Accent glow behind the icon.
+                drawCircle(
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), center = Offset(w / 2, h * 0.46f), radius = w * 0.42f),
+                    radius = w * 0.42f, center = Offset(w / 2, h * 0.46f),
+                )
                 drawCircle(fg.copy(alpha = 0.06f), radius = w * 0.5f, center = Offset(w * 0.92f, -h * 0.05f))
             }
-            AppIcon(app, meta, 124.dp, Modifier.padding(top = 36.dp).sharedIcon(key))
+            AppIcon(app, meta, 124.dp, Modifier.padding(top = 20.dp).sharedIcon(key))
         }
         Column(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(24.dp),
@@ -335,24 +352,27 @@ private fun FeaturedCard(app: AppEntry, page: Int, pager: PagerState, listState:
                 color = fg.copy(alpha = 0.78f),
             )
             Text(
-                app.repo.name, style = V.type.headline, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                name, style = V.type.headline, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.sharedTitle(key),
             )
             app.repo.description?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = V.type.body, color = fg.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(it, style = V.type.body, color = fg.copy(alpha = 0.9f), maxLines = 2, minLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VersionBadge(Versions.display(app.latest.tag), onDark = true)
-                Text(Format.size(ctx, app.latest.apk.size), style = V.type.mono, color = fg.copy(alpha = 0.8f))
-                if (app.repo.isPrivate) Tag(stringResource(R.string.tag_private), TagKind.Private, onDark = true)
+                VersionBadge(Versions.display(app.latest.tag), onDark = onDark)
+                Text(Format.size(ctx, app.latest.apk.size), style = V.type.mono, color = fg.copy(alpha = 0.85f), maxLines = 1, softWrap = false)
+                if (app.repo.isPrivate) Tag(stringResource(R.string.tag_private), TagKind.Private, onDark = onDark)
+                if (app.latest.isPre) Tag(stringResource(R.string.tag_prerelease), TagKind.Pre, onDark = onDark)
                 Spacer(Modifier.weight(1f))
                 ActionButton(
                     model = buttonModel(status, task),
-                    accent = if (onDark) Color(0xFFFFF8EE) else Color(0xFF17140F),
+                    accent = accent,
                     onClick = { actions.primary(app) },
                     celebrate = task == TaskState.Success,
-                    onDark = true,
+                    onDark = onDark,
+                    // Solid label-coloured pill: "Open" stands out instead of a faint tonal chip.
+                    heroFill = fg,
                 )
             }
         }
@@ -366,10 +386,18 @@ private fun NewTile(app: AppEntry, onOpen: (AppEntry, String) -> Unit, modifier:
     val accent = accentFor(app, meta)
     val key = "new-${app.key}"
     val first = app.releases.lastOrNull()?.publishedInstant
-    Column(modifier.width(164.dp).clip(RoundedCornerShape(Radius.tile)).clickable { onOpen(app, "new") }) {
+    // The column itself is not clipped: the rounded clip used to cut the start of the version
+    // line and the end of "… ago" (bottom corners). Only the artwork is rounded.
+    Column(modifier.width(164.dp).clickable(interactionSource = null, indication = null) { onOpen(app, "new") }) {
         Box(
             Modifier.size(164.dp).clip(RoundedCornerShape(Radius.tile))
-                .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.08f)))),
+                .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.08f))))
+                .drawBehind {
+                    drawCircle(
+                        Brush.radialGradient(listOf(accent.copy(alpha = V_GLOW), Color.Transparent), center = center, radius = size.minDimension * 0.55f),
+                        radius = size.minDimension * 0.55f,
+                    )
+                },
             contentAlignment = Alignment.Center,
         ) {
             AppIcon(app, meta, 78.dp, Modifier.sharedIcon(key))
@@ -378,13 +406,22 @@ private fun NewTile(app: AppEntry, onOpen: (AppEntry, String) -> Unit, modifier:
             }
         }
         Spacer(Modifier.height(10.dp))
-        Text(app.repo.name, style = V.type.titleSmall, color = V.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.sharedTitle(key))
+        Text(nameFor(app), style = V.type.titleSmall, color = V.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.sharedTitle(key))
+        Spacer(Modifier.height(2.dp))
+        // Version and age on separate lines so neither is cut.
         Text(
-            Versions.display(app.latest.tag) + "  ·  " + Format.relative(ctx, first),
-            style = V.type.mono.copy(fontSize = V.type.mono.fontSize * 0.9f), color = V.colors.ink3, maxLines = 1,
+            Versions.display(app.latest.tag),
+            style = V.type.mono.copy(fontSize = V.type.mono.fontSize * 0.92f), color = V.colors.ink2,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            Format.relative(ctx, first),
+            style = V.type.bodySmall, color = V.colors.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+private const val V_GLOW = 0.30f
 
 @Composable
 private fun DiscoverSkeleton() {

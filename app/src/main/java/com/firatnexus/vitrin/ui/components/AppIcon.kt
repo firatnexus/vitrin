@@ -17,7 +17,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import coil.request.ImageRequest
+import com.firatnexus.vitrin.ui.theme.Contrast
+import com.firatnexus.vitrin.ui.theme.Radius
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -31,15 +37,19 @@ import kotlin.math.abs
 
 /** Curated hues for generated icons; picked by a stable hash of the repo name. */
 private val GeneratedHues = listOf(
-    Color(0xFFE0482B), Color(0xFFD9932F), Color(0xFF7D8A35), Color(0xFF3E7B52), Color(0xFF2C7D84),
-    Color(0xFF3355C2), Color(0xFF5845B6), Color(0xFF8B3F8E), Color(0xFFC5466B), Color(0xFFB0623C),
+    Color(0xFFF04A26), Color(0xFFEE9A1C), Color(0xFF8A9A1E), Color(0xFF2E9A57), Color(0xFF14929C),
+    Color(0xFF2F5BE0), Color(0xFF6A43D6), Color(0xFFA63AA8), Color(0xFFE03C6E), Color(0xFFCF6A2E),
 )
 
 fun generatedAccent(name: String): Color = GeneratedHues[abs(name.lowercase().hashCode()) % GeneratedHues.size]
 
 fun accentFor(app: AppEntry, meta: AppMeta?): Color = meta?.accent?.let { Color(it) } ?: generatedAccent(app.repo.name)
 
-fun onAccent(accent: Color): Color = if (accent.luminance() > 0.52f) Color(0xFF17140F) else Color(0xFFFFF8EE)
+/** Label colour for text on an accent fill; pair it with [accessibleFill] for AA 4.5:1. */
+fun onAccent(accent: Color): Color = Color(Contrast.fillPair(accent.toArgb()).second)
+
+/** The accent nudged (lighter or darker) just enough for its label to reach 4.5:1. */
+fun accessibleFill(accent: Color): Color = Color(Contrast.fillPair(accent.toArgb()).first)
 
 fun Color.lighten(f: Float) = lerp(this, Color.White, f)
 fun Color.darken(f: Float) = lerp(this, Color.Black, f)
@@ -54,15 +64,31 @@ fun initials(name: String): String {
     }
 }
 
+/**
+ * Real icon when one was found (installed app → repo file → release APK, see RepoAssets), else
+ * the generated letter icon. Adaptive icons were rendered full-bleed (unmasked) and are clipped
+ * to the Vitrin squircle here; legacy bitmaps are drawn as-is so their own shape is kept.
+ */
 @Composable
 fun AppIcon(app: AppEntry, meta: AppMeta?, size: Dp, modifier: Modifier = Modifier) {
-    val iconFile = remember(meta?.iconPath) { meta?.iconPath?.let(::File)?.takeIf { it.exists() } }
+    val iconFile = remember(meta?.iconPath, meta?.iconStamp) { meta?.iconPath?.let(::File)?.takeIf { it.exists() } }
     if (iconFile != null) {
+        val ctx = LocalContext.current
+        // One cache key per icon regardless of the drawn size: the list (52 dp) and the detail
+        // header (120 dp) hit the same memory entry, so the shared-element transition never
+        // waits on a decode (that reload was the visible hitch in v0.1.0). Files are ≤ 192 px.
+        val cacheKey = "icon:${iconFile.path}:${meta?.iconStamp}:${iconFile.lastModified()}"
+        val request = remember(cacheKey) {
+            ImageRequest.Builder(ctx).data(iconFile).size(coil.size.Size.ORIGINAL)
+                .memoryCacheKey(cacheKey).placeholderMemoryCacheKey(cacheKey)
+                .crossfade(false).build()
+        }
+        val shape = if (meta?.iconFullBleed == true) Modifier.clip(RoundedCornerShape(size * Radius.iconFraction)) else Modifier
         AsyncImage(
-            model = iconFile,
+            model = request,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = modifier.size(size),
+            modifier = modifier.size(size).then(shape),
         )
     } else {
         LetterIcon(app.repo.name, accentFor(app, meta), size, modifier)

@@ -1,0 +1,19 @@
+# Hand-written baseline profile (no Macrobenchmark device available to generate one).
+# Marks the app's own startup and first-screen code as hot so ART compiles it ahead of time
+# at install (via androidx.profileinstaller). Compose/AndroidX ship their own profiles,
+# which AGP merges with this file.
+HSPLcom/firatnexus/vitrin/VitrinApp;->**(**)**
+HSPLcom/firatnexus/vitrin/AppContainer;->**(**)**
+HSPLcom/firatnexus/vitrin/MainActivity;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/VitrinRootKt**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/StoreKt**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/screens/DiscoverKt**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/screens/AppRowKt**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/screens/DetailKt**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/screens/ListsKt**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/components/**;->**(**)**
+HSPLcom/firatnexus/vitrin/ui/theme/**;->**(**)**
+HSPLcom/firatnexus/vitrin/data/**;->**(**)**
+HSPLcom/firatnexus/vitrin/net/**;->**(**)**
+HSPLcom/firatnexus/vitrin/util/**;->**(**)**
+Lcom/firatnexus/vitrin/**;

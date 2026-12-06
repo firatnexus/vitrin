@@ -36,13 +36,20 @@ version is published.
   sections for *New arrivals*, *Updates available* and *All apps*.
 - **Discover** — every repository you own (public and private, all pages) whose latest release has
   at least one `.apk`. Repositories of other owners are never listed or installed.
-- **Detail** — name, version, size, date, Markdown release notes, snap-scrolling screenshot gallery
-  taken from the README (an honest empty state if there are none), previous versions.
+- **Detail** — name, version, size, date, Markdown release notes (long notes fold after ~8 lines
+  with "Read more"), snap-scrolling gallery of **portrait phone screenshots** from `docs/screenshots/`
+  or the README (banners, logos, badges, SVGs and wide images are skipped; the section is hidden when
+  nothing fits), previous versions, and why the button says Update / Open.
 - **Install** — cancellable download with progress ring, SHA-256 check against GitHub's published
   asset digest, Android `PackageInstaller`. **Every install shows the system confirmation**; nothing is
   installed silently. Clear guidance screen when the "Install unknown apps" permission is missing.
-- **Get / Update / Open** state for each app, real app icon after the APK is downloaded (letter icon
-  before that), per-app accent colour extracted from the icon.
+- **Get / Update / Open** state decided by package name, versionCode, versionName and — when two
+  releases contain the same version — the SHA-256 of the installed file. A tag that differs from the
+  version inside the APK is shown ("Tag v2.0.1 · app 2.0.0 (code 2)"). Pre-releases (rc, beta, alpha)
+  get a "Pre-release" badge and are not counted as updates unless enabled in Settings.
+- **Real names and icons** — the installed app's launcher label, else the README title, else a
+  prettified repo name. Icons from the installed app, a PNG in the repository, or a few kilobytes of
+  the release APK read with HTTP range requests (see [DESIGN.md](docs/DESIGN.md#real-app-icons-v020)).
 - **Updates tab + background checks** with WorkManager (off / 6 / 12 / 24 h) and notifications like
   “mira-atlas v0.2.0 is ready”. MIUI / HyperOS battery guide in Settings.
 - **Signature mismatch** is detected before installing and explained: “This version is signed with a
@@ -61,7 +68,9 @@ version is published.
    (a `304` doesn't count against the rate limit).
 4. Downloads use the release asset API (`Accept: application/octet-stream`) and follow the redirect to
    GitHub's release CDN. The token is only sent to `api.github.com`, never to the CDN.
-5. The downloaded APK is hashed (SHA-256) and compared with the `digest` GitHub publishes for the
+5. After each refresh Vitrin reads each new release APK's manifest with HTTP range requests (package
+   name, versionCode/versionName, label, icon) without downloading the whole file.
+6. The downloaded APK is hashed (SHA-256) and compared with the `digest` GitHub publishes for the
    asset (when present), parsed for package name/version/signature, then handed to `PackageInstaller`.
 
 ## Install
@@ -109,11 +118,14 @@ system uninstall screen for you. Uninstalling deletes that app's data.
 There is no need for a local machine: GitHub Actions builds every push and pull request
 (`.github/workflows/build.yml`):
 
-- `./gradlew assembleDebug` on JDK 17, artifacts kept for 3 days.
+- `./gradlew testReleaseUnitTest assembleRelease` on JDK 17 (R8, resource shrinking, baseline
+  profile), artifacts kept for 3 days.
 - The Gradle cache is written only on `main`.
 - Pushing a tag `v*` attaches `vitrin-<version>.apk` to the GitHub Release.
 
-Locally (optional): `./gradlew assembleDebug` with JDK 17 and the Android SDK (API 35).
+Locally (optional): `./gradlew assembleRelease` with JDK 17 and the Android SDK (API 35).
+Release builds are signed with the committed fixed key (`app/debug.keystore`), so they update earlier
+Vitrin builds in place.
 
 ## Tech
 
@@ -126,7 +138,7 @@ Fonts: Instrument Serif, Instrument Sans, JetBrains Mono (SIL OFL). Design notes
 
 - Real screenshots in this README
 - Pinning / hiding apps, choosing between multiple APKs (ABI splits)
-- Release channels (include pre-releases per app)
+- Per-app pre-release channel (today it is one global switch)
 - Optional release-signed builds
 
 ## License

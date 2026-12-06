@@ -38,29 +38,45 @@ import androidx.compose.ui.unit.dp
 import com.firatnexus.vitrin.ui.theme.LocalReduceMotion
 import com.firatnexus.vitrin.ui.theme.Space
 import com.firatnexus.vitrin.ui.theme.V
+import com.firatnexus.vitrin.ui.theme.readableOn
+import androidx.compose.ui.graphics.lerp as lerpColor
+
+/**
+ * Locale-aware upper case for UI labels: Turkish needs Locale("tr") so that i → İ and ı → I
+ * (YENİ, DAKİKA, İLE, EŞİTLENDİ). Other languages use the active UI locale.
+ */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun uiUpper(text: String): String {
+    val loc = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+    return text.uppercase(if (loc.language == "tr" || loc.language == "az") java.util.Locale.forLanguageTag("tr") else loc)
+}
 
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier, color: Color = V.colors.ink3) {
-    Text(text.uppercase(), style = V.type.label, color = color, modifier = modifier)
+    Text(uiUpper(text), style = V.type.label, color = color, modifier = modifier, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
 enum class TagKind { New, Update, Private, Pre, Neutral }
 
 @Composable
-fun Tag(text: String, kind: TagKind, accent: Color = V.colors.brand, onDark: Boolean = false) {
+fun Tag(text: String, kind: TagKind, accent: Color = V.colors.brand, onDark: Boolean = false, modifier: Modifier = Modifier) {
     val c = V.colors
     val (bg, fg, stroke) = when (kind) {
-        TagKind.New -> Triple(c.brand, Color(0xFFFFF8EE), Color.Transparent)
-        TagKind.Update -> Triple(accent.copy(alpha = 0.14f), if (c.isDark) accent.lighten(0.35f) else accent.darken(0.2f), Color.Transparent)
+        TagKind.New -> Triple(c.brand, c.onBrand, Color.Transparent)
+        TagKind.Update -> Triple(accent.copy(alpha = 0.14f), accent.readableOn(lerpColor(c.surface, accent, 0.14f)), Color.Transparent)
         TagKind.Private, TagKind.Pre, TagKind.Neutral ->
             if (onDark) Triple(Color.Transparent, Color(0xFFFFF8EE), Color.White.copy(alpha = 0.4f))
             else Triple(Color.Transparent, c.ink2, c.hairline)
     }
+    // Never wraps or shortens: the row gives the name the flexible space instead (item 3).
     Text(
-        text.uppercase(),
+        uiUpper(text),
         style = V.type.label.copy(fontSize = V.type.label.fontSize * 0.92f),
         color = fg,
-        modifier = Modifier
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(bg)
             .border(1.dp, stroke, RoundedCornerShape(50))
@@ -123,7 +139,7 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .then(if (filled) Modifier.background(color) else Modifier.border(1.dp, c.hairline, RoundedCornerShape(50)))
+            .then(if (filled) Modifier.background(accessibleFill(color)) else Modifier.border(1.dp, c.hairline, RoundedCornerShape(50)))
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center,

@@ -36,23 +36,25 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
-            echo "name=0.1.0" >> "$GITHUB_OUTPUT"
+            echo "name=0.2.0-dev" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build debug APK
+      # Release build: R8 + resource shrinking + baseline profile, signed with the same fixed
+      # key as every earlier Vitrin build (updates keep installing over the old version).
+      - name: Test and build release APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -PvName=${{ steps.ver.outputs.name }} -PvCode=${{ github.run_number }}
+          ./gradlew testReleaseUnitTest assembleRelease --no-daemon -PvName=${{ steps.ver.outputs.name }} -PvCode=$(( ${{ github.run_number }} + 3 ))
 
       - name: Rename APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/vitrin-${{ steps.ver.outputs.name }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/vitrin-${{ steps.ver.outputs.name }}.apk"
           sha256sum dist/*.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: vitrin-${{ steps.ver.outputs.name }}-debug
+          name: vitrin-${{ steps.ver.outputs.name }}
           path: dist/*.apk
           retention-days: 3
 

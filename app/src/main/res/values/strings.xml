@@ -46,7 +46,6 @@
     <string name="kicker_new">First released recently</string>
     <string name="kicker_latest">Latest update · %1$s</string>
     <string name="kicker_featured">Featured</string>
-    <string name="kicker_from_readme">From the README</string>
     <string name="kicker_last_check">Last checked %1$s</string>
     <string name="kicker_synced">Synced with GitHub %1$s</string>
 
@@ -64,8 +63,6 @@
     <string name="installed_empty_title">No installed apps yet</string>
     <string name="installed_empty_body">Apps you install from Vitrin (or that match one of your repositories) appear here.</string>
     <string name="installed_version">Installed %1$s</string>
-    <string name="installed_guessed">matched by name</string>
-    <string name="installed_guessed_long">Installed state was matched from the package name. It becomes exact after Vitrin downloads this app once.</string>
     <string name="not_installed">Not installed</string>
 
     <string name="detail_missing">This app is no longer in your list</string>
@@ -73,8 +70,6 @@
     <string name="fact_size">Size</string>
     <string name="fact_date">Released</string>
     <string name="no_notes">No release notes for this version.</string>
-    <string name="shots_empty_title">No screenshots</string>
-    <string name="shots_empty_body">The README has no images Vitrin can use. Add screenshots to the repository to show them here.</string>
     <string name="link_repo">Repository</string>
     <string name="link_release">Release page</string>
     <string name="link_source">Source code</string>
@@ -186,4 +181,29 @@
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
     </plurals>
+    <string name="kicker_from_repo">From the repository</string>
+    <string name="notes_more">Read more</string>
+    <string name="notes_less">Show less</string>
+    <string name="reason_newer_code">The release APK has a higher version code than the installed app.</string>
+    <string name="reason_newer_name">The release APK declares a newer version name than the installed app.</string>
+    <string name="reason_new_build">The app inside reports the same version, but this release is a newer, different build (SHA-256 differs from the installed file).</string>
+    <string name="reason_newer_tag">The release tag is newer than the installed version. The APK has not been read yet.</string>
+    <string name="reason_same_file">The installed file is identical to this release (same SHA-256).</string>
+    <string name="reason_by_vitrin">Vitrin installed exactly this release.</string>
+    <string name="reason_up_to_date">The installed version matches this release.</string>
+    <string name="reason_installed_newer">The installed version is newer than this release.</string>
+    <string name="reason_pre_ignored">A newer pre-release exists. Pre-releases are not counted as updates (Settings).</string>
+    <string name="tag_vs_app">Tag %1$s · app %2$s (code %3$d)</string>
+    <string name="check_running">Checking…</string>
+    <string name="check_none">No updates</string>
+    <plurals name="check_found">
+        <item quantity="one">%d update</item>
+        <item quantity="other">%d updates</item>
+    </plurals>
+    <string name="check_failed">Check failed: %1$s</string>
+    <string name="check_last_at">Last check: %1$s</string>
+    <string name="check_never">Not checked yet</string>
+    <string name="set_include_pre">Count pre-releases as updates</string>
+    <string name="set_include_pre_hint">rc, beta, alpha and releases marked as pre-release. Off by default.</string>
+    <string name="icon_report">Icons: %1$d from installed apps · %2$d from repositories · %3$d from release APKs · %4$d letter icons</string>
 </resources>

@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// CI passes -PvName=0.1.0 -PvCode=<run number>. Local builds fall back to defaults.
-val vName: String = (project.findProperty("vName") as String?)?.takeIf { it.isNotBlank() } ?: "0.1.0"
+// CI passes -PvName=0.2.0 -PvCode=<run number>. Local builds fall back to defaults.
+val vName: String = (project.findProperty("vName") as String?)?.takeIf { it.isNotBlank() } ?: "0.2.0"
 val vCode: Int = (project.findProperty("vCode") as String?)?.toIntOrNull() ?: 1
 
 android {
@@ -36,6 +36,14 @@ android {
         debug {
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
+        }
+        release {
+            // Same fixed key as every earlier build, so v0.2.0 installs over v0.1.0 as an update.
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -89,4 +97,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+
+    testImplementation("junit:junit:4.13.2")
 }

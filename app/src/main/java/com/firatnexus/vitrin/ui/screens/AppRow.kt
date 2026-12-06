@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +32,8 @@ import com.firatnexus.vitrin.ui.components.buttonModel
 import com.firatnexus.vitrin.ui.components.sharedIcon
 import com.firatnexus.vitrin.ui.components.sharedTitle
 import com.firatnexus.vitrin.ui.metaFor
+import com.firatnexus.vitrin.ui.nameFor
+import com.firatnexus.vitrin.ui.components.MetaLine
 import com.firatnexus.vitrin.ui.statusFor
 import com.firatnexus.vitrin.ui.taskFor
 import com.firatnexus.vitrin.ui.theme.Space
@@ -76,28 +77,30 @@ fun AppRow(
             AppIcon(app, meta, 56.dp, Modifier.sharedIcon(key))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // The badge keeps its natural width on one line; only the name shrinks (ellipsis).
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        app.repo.name, style = V.type.titleSmall, color = c.ink, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 180.dp).sharedTitle(key),
+                        nameFor(app), style = V.type.titleSmall, color = c.ink, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, softWrap = false,
+                        modifier = Modifier.weight(1f, fill = false).sharedTitle(key),
                     )
                     when {
                         status == AppStatus.UpdateAvailable -> Tag(stringResource(R.string.tag_update), TagKind.Update, accent)
                         status == AppStatus.NotInstalled && isFresh(app.latest.publishedInstant, 7) -> Tag(stringResource(R.string.tag_new), TagKind.New)
+                        app.latest.isPre -> Tag(stringResource(R.string.tag_prerelease), TagKind.Pre)
                     }
                 }
                 val line = secondLine ?: app.repo.description
                 if (!line.isNullOrBlank()) {
                     Text(line, style = V.type.bodySmall, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(
+                MetaLine(
                     listOf(
                         Versions.display(app.latest.tag),
                         Format.size(ctx, app.latest.apk.size),
                         Format.relative(ctx, app.latest.publishedInstant),
-                    ).joinToString("  ·  "),
-                    style = V.type.mono.copy(fontSize = V.type.mono.fontSize * 0.92f), color = c.ink3, maxLines = 1,
+                    ),
+                    style = V.type.mono.copy(fontSize = V.type.mono.fontSize * 0.92f), color = c.ink3,
                 )
             }
             Spacer(Modifier.width(10.dp))

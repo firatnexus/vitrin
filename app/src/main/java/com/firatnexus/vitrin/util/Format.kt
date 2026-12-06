@@ -39,6 +39,9 @@ object Format {
         }
     }
 
+    fun dateTime(context: Context, instant: Instant): String =
+        DateTimeFormatter.ofPattern("d MMM, HH:mm", locale(context)).withZone(ZoneId.systemDefault()).format(instant)
+
     fun clock(context: Context, epochSec: Long): String =
         DateTimeFormatter.ofPattern("HH:mm", locale(context)).withZone(ZoneId.systemDefault())
             .format(Instant.ofEpochSecond(epochSec))

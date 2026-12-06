@@ -156,6 +156,67 @@ class GitHubClient(
     suspend fun readme(fullName: String): String =
         getText("https://api.github.com/repos/$fullName/readme", accept = "application/vnd.github.raw")
 
+    /** Whole file tree of a branch (one request, ETag-cached). May be truncated for huge repos. */
+    suspend fun tree(fullName: String, ref: String): GhTree =
+        getJson("https://api.github.com/repos/$fullName/git/trees/${java.net.URLEncoder.encode(ref, "UTF-8")}?recursive=1")
+
+    /** Raw bytes through the authenticated contents API (works for private repos). */
+    suspend fun bytes(url: String, maxBytes: Long = 12L * 1024 * 1024): ByteArray = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(url).get().build()
+        try {
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw GhException(mapError(resp))
+                val body = resp.body ?: throw GhException(GhError.Other("empty"))
+                if (body.contentLength() > maxBytes) throw GhException(GhError.Other("too large"))
+                body.bytes().also { if (it.size > maxBytes) throw GhException(GhError.Other("too large")) }
+            }
+        } catch (e: GhException) {
+            throw e
+        } catch (e: IOException) {
+            throw GhException(if (e is UnknownHostException || e is java.net.ConnectException || e is InterruptedIOException) GhError.Offline else GhError.Other(e.javaClass.simpleName))
+        }
+    }
+
+    private fun mapError(resp: okhttp3.Response): GhError = when (resp.code) {
+        401 -> GhError.Unauthorized
+        403, 429 -> if (resp.header("X-RateLimit-Remaining") == "0" || resp.code == 429)
+            GhError.RateLimited(resp.header("X-RateLimit-Reset")?.toLongOrNull()) else GhError.Forbidden
+        404 -> GhError.NotFound
+        else -> GhError.Http(resp.code)
+    }
+
+    private val noRedirect: OkHttpClient by lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
+
+    /**
+     * Resolves a release asset to its short-lived signed CDN URL (one API call). The CDN URL carries
+     * its own signature, so later Range requests go there without the token.
+     */
+    suspend fun assetCdnUrl(fullName: String, assetId: Long): String = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(API_ASSET.format(fullName, assetId)).header("Accept", "application/octet-stream").build()
+        try {
+            noRedirect.newCall(req).execute().use { resp ->
+                val loc = resp.header("Location")
+                if (resp.code in 300..399 && loc != null) return@withContext loc
+                throw GhException(mapError(resp))
+            }
+        } catch (e: GhException) {
+            throw e
+        } catch (e: IOException) {
+            throw GhException(GhError.Offline)
+        }
+    }
+
+    /** Blocking HTTP Range read (explicit ranges only; GitHub's CDN rejects suffix ranges). */
+    fun range(url: String, offset: Long, length: Int): ByteArray {
+        val req = Request.Builder().url(url).header("Range", "bytes=$offset-${offset + length - 1}").build()
+        http.newCall(req).execute().use { resp ->
+            if (resp.code != 206) throw IOException("Range not honoured: HTTP ${resp.code}")
+            val b = resp.body?.bytes() ?: throw IOException("empty")
+            if (b.size != length) throw IOException("short range ${b.size}/$length")
+            return b
+        }
+    }
+
     companion object {
         const val API_ASSET = "https://api.github.com/repos/%s/releases/assets/%d"
     }

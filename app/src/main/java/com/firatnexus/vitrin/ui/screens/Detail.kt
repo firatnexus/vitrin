@@ -67,6 +67,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.sp
+import com.firatnexus.vitrin.ui.theme.readableOn
+import com.firatnexus.vitrin.ui.reasonText
+import com.firatnexus.vitrin.ui.verdictFor
+import com.firatnexus.vitrin.ui.nameFor
+import coil.request.ImageRequest
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
@@ -113,7 +120,7 @@ import com.firatnexus.vitrin.util.Versions
 
 private sealed class Shots {
     data object Loading : Shots()
-    data class Loaded(val urls: List<String>) : Shots()
+    data class Loaded(val files: List<java.io.File>) : Shots()
 }
 
 @Composable
@@ -144,6 +151,8 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
     val installed = installedFor(app.key)
     val accent = accentFor(app, meta)
     val fgOnAccent = onAccent(accent)
+    val name = nameFor(app)
+    val verdict = verdictFor(app)
     val key = "$origin-${app.key}"
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -160,7 +169,7 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
 
     // Status bar icons follow whatever is behind them (accent header or canvas).
     val view = LocalView.current
-    val lightIcons = if (collapse < 0.7f) fgOnAccent != Color(0xFF17140F) else c.isDark
+    val lightIcons = if (collapse < 0.7f) fgOnAccent.toArgb() != com.firatnexus.vitrin.ui.theme.Contrast.DARK_ON else c.isDark
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !lightIcons
@@ -207,7 +216,7 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                         AppIcon(app, meta, 120.dp, Modifier.sharedIcon(key))
                         Spacer(Modifier.height(20.dp))
                         Text(
-                            app.repo.name, style = V.type.display, color = fgOnAccent, textAlign = TextAlign.Center,
+                            name, style = V.type.display, color = fgOnAccent, textAlign = TextAlign.Center,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = Space.gutter).sharedTitle(key),
                         )
@@ -216,7 +225,7 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (app.repo.isPrivate) Tag(stringResource(R.string.tag_private), TagKind.Private, onDark = true)
-                            if (app.latest.prerelease) Tag(stringResource(R.string.tag_prerelease), TagKind.Pre, onDark = true)
+                            if (app.latest.isPre) Tag(stringResource(R.string.tag_prerelease), TagKind.Pre, onDark = true)
                         }
                     }
                 }
@@ -267,8 +276,19 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                             )
                         }
                     }
-                    if (installed?.guessed == true) {
-                        Text(stringResource(R.string.installed_guessed_long), style = V.type.bodySmall, color = c.ink3, modifier = Modifier.padding(top = 10.dp))
+                    // Why the button says what it says (item 1), and tag ≠ app version.
+                    val why = if (installed != null && task == null) reasonText(verdict.reason) else null
+                    if (why != null) {
+                        Text(why, style = V.type.bodySmall, color = c.ink3, modifier = Modifier.padding(top = 12.dp))
+                    }
+                    val apkName = meta?.versionName
+                    if (meta != null && meta.assetId == app.latest.apk.id && apkName != null && Versions.differs(app.latest.tag, apkName)) {
+                        Text(
+                            stringResource(R.string.tag_vs_app, Versions.display(app.latest.tag), apkName, meta.versionCode),
+                            style = V.type.mono.copy(fontSize = V.type.mono.fontSize * 0.95f), color = c.ink2,
+                            modifier = Modifier.padding(top = 8.dp)
+                                .clip(RoundedCornerShape(8.dp)).background(c.surfaceAlt).padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
                 }
             }
@@ -276,17 +296,19 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                 Spacer(Modifier.height(28.dp))
                 Hairline(Modifier.padding(horizontal = Space.gutter))
                 Row(Modifier.padding(horizontal = Space.gutter).padding(vertical = 16.dp)) {
-                    Fact(stringResource(R.string.fact_version), Versions.display(app.latest.tag), Modifier.weight(1f))
+                    Fact(stringResource(R.string.fact_version), Versions.display(app.latest.tag), Modifier.weight(1f), mono = true)
                     Fact(stringResource(R.string.fact_size), Format.size(ctx, app.latest.apk.size), Modifier.weight(1f))
                     Fact(stringResource(R.string.fact_date), Format.date(ctx, app.latest.publishedInstant), Modifier.weight(1.2f))
                 }
                 Hairline(Modifier.padding(horizontal = Space.gutter))
             }
-            item("shots") {
+            // Hidden completely when the repository has no usable portrait phone screenshots.
+            val shotsNow = shots
+            if (shotsNow !is Shots.Loaded || shotsNow.files.isNotEmpty()) item("shots") {
                 Spacer(Modifier.height(Space.section))
-                SectionHeader(stringResource(R.string.section_screens), stringResource(R.string.kicker_from_readme))
+                SectionHeader(stringResource(R.string.section_screens), stringResource(R.string.kicker_from_repo))
                 Spacer(Modifier.height(Space.l))
-                Gallery(shots, onOpen = { viewer = it })
+                Gallery(shotsNow, onOpen = { viewer = it })
             }
             item("notes") {
                 Spacer(Modifier.height(Space.section))
@@ -299,7 +321,7 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                 if (body.isNullOrBlank()) {
                     Text(stringResource(R.string.no_notes), style = V.type.body, color = c.ink3, modifier = Modifier.padding(horizontal = Space.gutter))
                 } else {
-                    MarkdownText(body, Modifier.padding(horizontal = Space.gutter), link = if (c.isDark) accent.copy(alpha = 1f) else accent.darken(0.15f))
+                    MarkdownText(body, Modifier.padding(horizontal = Space.gutter), link = accent.readableOn(c.canvas), collapsedLines = 8)
                 }
             }
             val older = app.releases.filter { it.id != app.latest.id }
@@ -341,7 +363,7 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                 )
             }
             Text(
-                app.repo.name, style = V.type.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                name, style = V.type.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp)
                     .graphicsLayer { alpha = ((collapse - 0.75f) / 0.25f).coerceIn(0f, 1f) },
             )
@@ -351,15 +373,15 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
 
     val sl = shots
     val v = viewer
-    if (v != null && sl is Shots.Loaded) ShotViewer(sl.urls, v) { viewer = null }
+    if (v != null && sl is Shots.Loaded) ShotViewer(sl.files, v) { viewer = null }
 }
 
 @Composable
-private fun Fact(label: String, value: String, modifier: Modifier) {
+private fun Fact(label: String, value: String, modifier: Modifier, mono: Boolean = false) {
     Column(modifier) {
         Kicker(label)
         Spacer(Modifier.height(6.dp))
-        Text(value, style = V.type.subtitle, color = V.colors.ink, maxLines = 1)
+        Text(value, style = if (mono) V.type.subtitle.copy(fontFamily = com.firatnexus.vitrin.ui.theme.MonoFamily, fontSize = V.type.subtitle.fontSize * 0.94f, letterSpacing = 0.sp) else V.type.subtitle, color = V.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -371,39 +393,24 @@ private fun Gallery(shots: Shots, onOpen: (Int) -> Unit) {
             repeat(3) { Skeleton(176.dp, 360.dp, RoundedCornerShape(Radius.shot)) }
         }
         is Shots.Loaded -> {
-            val failed = remember(shots) { mutableStateListOf<String>() }
-            val urls = shots.urls.filter { it !in failed }
-            if (urls.isEmpty()) {
-                Row(
-                    Modifier.padding(horizontal = Space.gutter).fillMaxWidth()
-                        .clip(RoundedCornerShape(Radius.tile)).border(1.dp, c.hairline, RoundedCornerShape(Radius.tile))
-                        .padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ArchIllustration(Illustration.Gallery, Modifier.size(88.dp, 80.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(stringResource(R.string.shots_empty_title), style = V.type.subtitle, color = c.ink)
-                        Spacer(Modifier.height(4.dp))
-                        Text(stringResource(R.string.shots_empty_body), style = V.type.bodySmall, color = c.ink2)
-                    }
-                }
-            } else {
-                val rowState = rememberLazyListState()
-                LazyRow(
-                    state = rowState,
-                    flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
-                    contentPadding = PaddingValues(horizontal = Space.gutter),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    itemsIndexed(urls, key = { _, u -> u }) { i, u ->
-                        AsyncImage(
-                            model = u, contentDescription = null, contentScale = ContentScale.Crop,
-                            onError = { failed += u },
-                            modifier = Modifier.size(176.dp, 360.dp).clip(RoundedCornerShape(Radius.shot))
-                                .background(c.surfaceAlt).clickable { onOpen(shots.urls.indexOf(u)) },
-                        )
-                    }
+            val files = shots.files
+            val rowState = rememberLazyListState()
+            val ctx = LocalContext.current
+            val px = with(LocalDensity.current) { 176.dp.roundToPx() to 360.dp.roundToPx() }
+            LazyRow(
+                state = rowState,
+                flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
+                contentPadding = PaddingValues(horizontal = Space.gutter),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(files, key = { _, f -> f.path }) { i, f ->
+                    // Decode at thumbnail size, not the stored (≤1600 px) size.
+                    val req = remember(f, px) { ImageRequest.Builder(ctx).data(f).size(px.first, px.second).build() }
+                    AsyncImage(
+                        model = req, contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(176.dp, 360.dp).clip(RoundedCornerShape(Radius.shot))
+                            .background(c.surfaceAlt).clickable { onOpen(i) },
+                    )
                 }
             }
         }
@@ -411,13 +418,14 @@ private fun Gallery(shots: Shots, onOpen: (Int) -> Unit) {
 }
 
 @Composable
-private fun ShotViewer(urls: List<String>, start: Int, onClose: () -> Unit) {
+private fun ShotViewer(urls: List<java.io.File>, start: Int, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val pager = rememberPagerState(initialPage = start.coerceIn(0, (urls.size - 1).coerceAtLeast(0))) { urls.size }
         Box(Modifier.fillMaxSize().background(Color(0xF0100E0B)).clickable(onClick = onClose)) {
             HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp) { p ->
                 AsyncImage(
                     model = urls[p], contentDescription = null, contentScale = ContentScale.Fit,
+                    // Full stored size only in the viewer.
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                 )
             }
@@ -444,7 +452,7 @@ private fun OlderRow(r: ReleaseInfo, divider: Boolean) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(Versions.display(r.tag), style = V.type.subtitle, color = c.ink)
-                    if (r.prerelease) Tag(stringResource(R.string.tag_prerelease), TagKind.Pre)
+                    if (r.isPre) Tag(stringResource(R.string.tag_prerelease), TagKind.Pre)
                 }
                 Text(
                     Format.date(ctx, r.publishedInstant) + "  ·  " + Format.size(ctx, r.apk.size) + "  ·  " + r.apk.name,
