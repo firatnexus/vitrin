@@ -14,18 +14,23 @@ object V {
 }
 
 @Composable
-fun VitrinTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) DarkColors else LightColors
+fun VitrinTheme(
+    dark: Boolean,
+    reduceMotion: Boolean,
+    palette: com.firatnexus.vitrin.data.PaletteId = com.firatnexus.vitrin.data.PaletteId.Ink,
+    content: @Composable () -> Unit,
+) {
+    val c = Palettes.of(palette, dark)
     val scheme = if (dark) {
         darkColorScheme(
-            primary = c.brand, onPrimary = c.canvas, background = c.canvas, onBackground = c.ink,
+            primary = c.brand, onPrimary = c.onBrand, background = c.canvas, onBackground = c.ink,
             surface = c.surface, onSurface = c.ink, surfaceVariant = c.surfaceAlt, onSurfaceVariant = c.ink2,
             outline = c.hairline, outlineVariant = c.hairline, error = c.danger,
             surfaceContainerHigh = c.surface, surfaceContainer = c.surface, surfaceContainerHighest = c.surfaceAlt,
         )
     } else {
         lightColorScheme(
-            primary = c.brand, onPrimary = c.surface, background = c.canvas, onBackground = c.ink,
+            primary = c.brand, onPrimary = c.onBrand, background = c.canvas, onBackground = c.ink,
             surface = c.surface, onSurface = c.ink, surfaceVariant = c.surfaceAlt, onSurfaceVariant = c.ink2,
             outline = c.hairline, outlineVariant = c.hairline, error = c.danger,
             surfaceContainerHigh = c.surface, surfaceContainer = c.surface, surfaceContainerHighest = c.surfaceAlt,

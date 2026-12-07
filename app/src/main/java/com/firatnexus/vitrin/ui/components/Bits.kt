@@ -47,14 +47,15 @@ import androidx.compose.ui.graphics.lerp as lerpColor
  */
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
-fun uiUpper(text: String): String {
+fun uiUpper(text: String, localized: Boolean = true): String {
     val loc = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
-    return text.uppercase(if (loc.language == "tr" || loc.language == "az") java.util.Locale.forLanguageTag("tr") else loc)
+    // Turkish casing only for Turkish UI strings; dynamic text (app names, tags) uses ROOT casing.
+    return com.firatnexus.vitrin.util.Upper.apply(text, turkish = localized && (loc.language == "tr" || loc.language == "az"))
 }
 
 @Composable
-fun Kicker(text: String, modifier: Modifier = Modifier, color: Color = V.colors.ink3) {
-    Text(uiUpper(text), style = V.type.label, color = color, modifier = modifier, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+fun Kicker(text: String, modifier: Modifier = Modifier, color: Color = V.colors.ink3, localized: Boolean = true) {
+    Text(uiUpper(text, localized), style = V.type.label, color = color, modifier = modifier, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
 enum class TagKind { New, Update, Private, Pre, Neutral }
@@ -63,7 +64,7 @@ enum class TagKind { New, Update, Private, Pre, Neutral }
 fun Tag(text: String, kind: TagKind, accent: Color = V.colors.brand, onDark: Boolean = false, modifier: Modifier = Modifier) {
     val c = V.colors
     val (bg, fg, stroke) = when (kind) {
-        TagKind.New -> Triple(c.brand, c.onBrand, Color.Transparent)
+        TagKind.New -> Triple(c.fresh, c.onFresh, Color.Transparent)
         TagKind.Update -> Triple(accent.copy(alpha = 0.14f), accent.readableOn(lerpColor(c.surface, accent, 0.14f)), Color.Transparent)
         TagKind.Private, TagKind.Pre, TagKind.Neutral ->
             if (onDark) Triple(Color.Transparent, Color(0xFFFFF8EE), Color.White.copy(alpha = 0.4f))
@@ -144,7 +145,7 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = V.type.button, color = if (filled) onAccent(color) else c.ink)
+        Text(text, style = V.type.button, color = if (filled) onAccent(color) else c.ink, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

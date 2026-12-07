@@ -368,6 +368,11 @@ private fun DetailContent(app: AppEntry, origin: String, onBack: () -> Unit) {
                     .graphicsLayer { alpha = ((collapse - 0.75f) / 0.25f).coerceIn(0f, 1f) },
             )
         }
+        // Soft tail under the collapsed bar (the bar itself covers the status bar once opaque).
+        if (collapse > 0f) Box(
+            Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 56.dp).fillMaxWidth().height(16.dp)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.canvas.copy(alpha = 0.7f * collapse), Color.Transparent))),
+        )
         if (collapse >= 1f) Hairline(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 56.dp))
     }
 

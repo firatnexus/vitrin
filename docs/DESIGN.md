@@ -31,33 +31,126 @@ serif display type instead of geometric sans, large rounded tiles/pills instead 
 
 ## Color
 
-Updated in v0.2.0. Dark is now **"Ember night"**: a warm canvas with a slight red tint instead of
-cold grey or dull brown, surfaces tinted towards the app's accent, more saturated brand and accents,
-and brighter ink. Every text/background pair below is ≥ 4.5:1 (WCAG AA for normal text); this is
-enforced by `ContrastTest` in the unit tests. Light ink3 and the light brand were below AA in v0.1.0
-(3.6:1) and were darkened.
+Rewritten in v0.3.0: five palettes, each with a dark and a matching light variant, chosen in
+Settings → Appearance → Palette (under Theme, applied instantly, stored in DataStore as `palette`).
+The default is **Night ink**. v0.2.0's "Ember night" lives on as **Cocoa** (surfaces lifted slightly for clearer cards).
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| canvas | `#F5F0E6` | `#1C1210` | Screen background |
-| surface | `#FFFCF6` | `#271A16` | Tiles, sheets, dialogs |
-| surfaceAlt | `#EBE4D7` | `#35231E` | Skeletons, segmented track, chips |
-| hairline | `#DCD3C3` | `#523831` | Dividers, outlines (non-text) |
-| ink | `#17140F` | `#FFF3EA` | Primary text |
-| ink2 | `#4A443B` | `#EBD5C7` | Body text |
-| ink3 | `#675F53` (was `#857D70`) | `#BC9F90` | Meta, captions |
-| brand (vermilion) | `#B53A1F` (was `#E0482B`) | `#FF6B47` (was `#F0603F`) | Brand, "New" tag, links |
-| onBrand | `#FFFFFF` | `#120C0A` | Text on brand fills |
-| accent | from icon | from icon | Featured card, detail header, action button |
-| accentTint / accentGlow | 6 % / 10 % | 14 % / 28 % | Accent wash on tiles and radial glow behind icons |
+Rules, all enforced for the ten variants by `ContrastTest` (unit tests, run on every CI build):
 
-Measured contrast (ink / ink2 / ink3 / brand):
+- ink, ink2, ink3, brand, positive, danger on canvas / surface / surfaceAlt ≥ 4.5:1 (WCAG AA).
+- onBrand on brand and onFresh on fresh ("New" badge) ≥ 4.5:1.
+- Switch: on = brand fill with onBrand thumb, off = surface track with an ink3 outline and thumb; every
+  state ≥ 3:1 against the card (WCAG 1.4.11).
+- Cards separate from the canvas: in dark, luminance alone is small (1.1–1.3:1), so every card also
+  gets a 1 dp `cardStroke` (hairline colour, ≥ 1.3:1 to canvas; 1.25 dp in OLED).
+- Accents are pushed by a per-palette `accentSaturation` (OLED 1.25×, Graphite 1.12×, Ink 1.08×) and
+  keep their radial glow (`accentGlow`). The hero card keeps the app accent as its fill.
 
-| Background | Light | Dark |
+### Kakao / Cocoa
+
+| Token | Dark | Light |
 |---|---|---|
-| canvas | 16.2 / 8.5 / 5.5 / 5.2 | 16.9 / 13.0 / 7.4 / 6.5 |
-| surface | 17.9 / 9.4 / 6.1 / 5.7 | 15.5 / 11.9 / 6.8 / 6.0 |
-| surfaceAlt | 14.5 / 7.6 / 5.0 / 4.6 | 13.7 / 10.6 / 6.0 / 5.3 |
+| canvas | `#1C1210` | `#F5F0E6` |
+| surface | `#2C1E19` | `#FFFCF6` |
+| surfaceAlt | `#3A2822` | `#EBE4D7` |
+| hairline / cardStroke | `#5A3F37` | `#DCD3C3` |
+| ink | `#FFF3EA` | `#17140F` |
+| ink2 | `#EBD5C7` | `#4A443B` |
+| ink3 | `#BC9F90` | `#675F53` |
+| brand | `#FF6B47` | `#B53A1F` |
+| onBrand | `#120C0A` | `#FFFFFF` |
+| fresh ("New") | `#FF6B47` | `#B53A1F` |
+| positive | `#8FD3A0` | `#2F6B40` |
+| danger | `#FFB4AB` | `#B3261E` |
+
+Lowest text pair: dark 4.94:1, light 4.63:1. onBrand on brand: dark 6.88, light 5.85. Switch on track vs card: dark 5.70, light 5.71; off outline vs card: dark 6.50, light 6.14.
+
+### Gece mürekkebi / Night ink (default)
+
+| Token | Dark | Light |
+|---|---|---|
+| canvas | `#110E1F` | `#F3F1F9` |
+| surface | `#211C3A` | `#FFFFFF` |
+| surfaceAlt | `#2E2850` | `#E6E2F2` |
+| hairline / cardStroke | `#4D4478` | `#D2CCE4` |
+| ink | `#F6F2FF` | `#14111F` |
+| ink2 | `#D9D1F0` | `#413B57` |
+| ink3 | `#A99FCB` | `#5F5878` |
+| brand | `#FF7A55` | `#A8391A` |
+| onBrand | `#160B07` | `#FFFFFF` |
+| fresh ("New") | `#FF7A55` | `#A8391A` |
+| positive | `#8FDDB0` | `#2F6B40` |
+| danger | `#FFB4AB` | `#B3261E` |
+
+Lowest text pair: dark 5.32:1, light 5.01:1. onBrand on brand: dark 7.53, light 6.43. Switch on track vs card: dark 6.32, light 6.43; off outline vs card: dark 6.59, light 6.66.
+
+### OLED siyah / OLED black
+
+| Token | Dark | Light |
+|---|---|---|
+| canvas | `#000000` | `#FFFFFF` |
+| surface | `#101010` | `#FFFFFF` |
+| surfaceAlt | `#1C1C1C` | `#F2F2F2` |
+| hairline / cardStroke | `#4A4A4A` | `#BDBDBD` |
+| ink | `#FFFFFF` | `#000000` |
+| ink2 | `#E6E6E6` | `#2E2E2E` |
+| ink3 | `#ABABAB` | `#595959` |
+| brand | `#FF4F2B` | `#C42A0A` |
+| onBrand | `#000000` | `#FFFFFF` |
+| fresh ("New") | `#FF4F2B` | `#C42A0A` |
+| positive | `#5CF09A` | `#1E6B36` |
+| danger | `#FF8A80` | `#B3261E` |
+
+Lowest text pair: dark 5.20:1, light 5.09:1. onBrand on brand: dark 6.41, light 5.70. Switch on track vs card: dark 5.80, light 5.70; off outline vs card: dark 8.29, light 7.00.
+
+### Koyu orman / Deep forest
+
+| Token | Dark | Light |
+|---|---|---|
+| canvas | `#0C1912` | `#EFF4EE` |
+| surface | `#17301F` | `#FAFDF9` |
+| surfaceAlt | `#213E2D` | `#E0E9DE` |
+| hairline / cardStroke | `#3A6049` | `#C7D5C5` |
+| ink | `#F0F8F1` | `#0E1A12` |
+| ink2 | `#CFE3D4` | `#33463A` |
+| ink3 | `#9DBBA6` | `#53685A` |
+| brand | `#F4BC3A` | `#7F5500` |
+| onBrand | `#191204` | `#FFFFFF` |
+| fresh ("New") | `#F4BC3A` | `#7F5500` |
+| positive | `#8FDDA6` | `#2F6B40` |
+| danger | `#FFB4AB` | `#B3261E` |
+
+Lowest text pair: dark 5.63:1, light 4.83:1. onBrand on brand: dark 10.71, light 6.56. Switch on track vs card: dark 8.18, light 6.40; off outline vs card: dark 6.82, light 5.86.
+
+### Grafit / Graphite
+
+| Token | Dark | Light |
+|---|---|---|
+| canvas | `#15171B` | `#F1F3F6` |
+| surface | `#23272E` | `#FFFFFF` |
+| surfaceAlt | `#30353E` | `#E3E7ED` |
+| hairline / cardStroke | `#4C5360` | `#CBD2DC` |
+| ink | `#F5F7FA` | `#101317` |
+| ink2 | `#D3D8E0` | `#383F49` |
+| ink3 | `#A9B1BD` | `#58616D` |
+| brand | `#5AA8FF` | `#1A5DD6` |
+| onBrand | `#06101F` | `#FFFFFF` |
+| fresh ("New") | `#D8F24C` | `#D8F24C` |
+| positive | `#D8F24C` | `#2F6B40` |
+| danger | `#FFB4AB` | `#B3261E` |
+
+Lowest text pair: dark 4.98:1, light 4.73:1. onBrand on brand: dark 7.70, light 5.86. Switch on track vs card: dark 6.05, light 5.86; off outline vs card: dark 6.93, light 6.28.
+
+The window background (`values/colors.xml`, `values-night/colors.xml`) uses the Night ink canvas so the
+splash matches the default palette; other palettes switch as soon as the first frame is drawn.
+
+**Status bar.** Content stays edge-to-edge; every scrolling screen (Today, Updates, Installed,
+Settings, Profile, onboarding) has a soft canvas-coloured gradient veil under the status bar
+(`StatusBarScrim`), Detail has a short tail under its collapsing bar.
+
+**Upper case.** `Upper.apply` uses Turkish casing (i → İ) only for Turkish UI strings; brand names
+(Xiaomi, Redmi, POCO, MIUI, HyperOS, GitHub, Vitrin, Android, README, APK, OLED) are always upper-cased
+with Latin rules: XIAOMI, MIUI, HYPEROS.
 
 **Text on accent fills.** Accents come from arbitrary icons, so the label colour is chosen
 (`#120C0A` or white, whichever contrasts more) and the fill is then nudged lighter/darker until the

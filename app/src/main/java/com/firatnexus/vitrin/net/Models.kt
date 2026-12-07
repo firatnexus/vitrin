@@ -9,6 +9,11 @@ data class GhUser(
     val id: Long,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     val name: String? = null,
+    val bio: String? = null,
+    val location: String? = null,
+    val company: String? = null,
+    val blog: String? = null,
+    @SerialName("html_url") val htmlUrl: String? = null,
 )
 
 @Serializable
@@ -35,6 +40,7 @@ data class GhAsset(
     val size: Long,
     @SerialName("content_type") val contentType: String? = null,
     @SerialName("browser_download_url") val browserDownloadUrl: String,
+    @SerialName("download_count") val downloadCount: Long = 0,
     /** e.g. "sha256:abcd…" — present on assets uploaded after GitHub started exposing digests. */
     val digest: String? = null,
 )

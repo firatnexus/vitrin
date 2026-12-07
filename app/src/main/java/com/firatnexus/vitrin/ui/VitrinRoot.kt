@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -85,7 +86,7 @@ fun VitrinRoot(container: AppContainer, openRepo: StateFlow<String?>, consumeOpe
     }
     LaunchedEffect(Unit) { container.catalog.loadCache() }
 
-    VitrinTheme(dark = dark, reduceMotion = reduce) {
+    VitrinTheme(dark = dark, reduceMotion = reduce, palette = settings.palette) {
         val view = LocalView.current
         val nav = rememberNavController()
         val actions = remember {
@@ -105,7 +106,7 @@ fun VitrinRoot(container: AppContainer, openRepo: StateFlow<String?>, consumeOpe
                         composable("onboarding") {
                             SideEffect { lightBars(view, !dark) }
                             OnboardingScreen(onConnected = {
-                                nav.navigate("main") { popUpTo("onboarding") { inclusive = true } }
+                                nav.navigate("main") { popUpTo(0) { inclusive = true } }
                             })
                         }
                         composable("main") {
@@ -116,6 +117,7 @@ fun VitrinRoot(container: AppContainer, openRepo: StateFlow<String?>, consumeOpe
                                     onOpenKey = { key -> nav.navigate(detailRoute(key, "settings")) },
                                     onFixToken = { nav.navigate("onboarding") },
                                     onSignedOut = { nav.navigate("onboarding") { popUpTo(0) } },
+                                    onProfile = { nav.navigate("profile") },
                                 )
                             }
                         }
@@ -133,6 +135,17 @@ fun VitrinRoot(container: AppContainer, openRepo: StateFlow<String?>, consumeOpe
                                     "${a.getString("owner")}/${a.getString("name")}",
                                     a.getString("from") ?: "all",
                                     onBack = { nav.popBackStack() },
+                                )
+                            }
+                        }
+                        composable("profile") {
+                            SideEffect { lightBars(view, !dark) }
+                            CompositionLocalProvider(LocalNavScope provides this) {
+                                com.firatnexus.vitrin.ui.screens.ProfileScreen(
+                                    onBack = { nav.popBackStack() },
+                                    onOpenKey = { key -> nav.navigate(detailRoute(key, "profile")) },
+                                    onChangeToken = { nav.navigate("onboarding") },
+                                    onSignedOut = { nav.navigate("onboarding") { popUpTo(0) } },
                                 )
                             }
                         }
@@ -173,6 +186,7 @@ private fun MainTabs(
     onOpenKey: (String) -> Unit,
     onFixToken: () -> Unit,
     onSignedOut: () -> Unit,
+    onProfile: () -> Unit,
 ) {
     val container = LocalContainer.current
     val reduce = V.reduceMotion
@@ -198,12 +212,13 @@ private fun MainTabs(
                 label = "tabs",
             ) { t ->
                 when (t) {
-                    0 -> DiscoverScreen(onOpen, onFixToken)
+                    0 -> DiscoverScreen(onOpen, onFixToken, onProfile)
                     1 -> UpdatesScreen(onOpen, onFixToken)
                     2 -> InstalledScreen(onOpen)
-                    else -> SettingsScreen(onSignedOut, onOpenKey)
+                    else -> SettingsScreen(onOpenKey, onProfile)
                 }
             }
+            com.firatnexus.vitrin.ui.components.StatusBarScrim(Modifier.align(Alignment.TopCenter))
         }
         VitrinBottomBar(
             listOf(

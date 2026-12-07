@@ -75,6 +75,8 @@ fun OnboardingScreen(onConnected: () -> Unit) {
         if (t.isEmpty() || busy) return
         busy = true; error = null
         scope.launch {
+            // "Change token" keeps the old one until the new one is proven to work.
+            val previous = runCatching { container.tokens.get() }.getOrNull()
             container.gh.clearConditionalCache()
             container.tokens.save(t)
             try {
@@ -83,7 +85,8 @@ fun OnboardingScreen(onConnected: () -> Unit) {
                 container.catalog.refreshAsync()
                 onConnected()
             } catch (e: GhException) {
-                container.tokens.clear()
+                if (previous != null) container.tokens.save(previous) else container.tokens.clear()
+                container.gh.clearConditionalCache()
                 error = ghErrorText(ctx, e.error)
             } finally {
                 busy = false
@@ -91,6 +94,7 @@ fun OnboardingScreen(onConnected: () -> Unit) {
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(c.canvas).verticalScroll(rememberScrollState()).imePadding()
             .padding(horizontal = Space.gutter),
@@ -109,7 +113,7 @@ fun OnboardingScreen(onConnected: () -> Unit) {
         Text(stringResource(R.string.onb_body), style = V.type.body, color = c.ink2)
         Spacer(Modifier.height(28.dp))
 
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surface).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surface).border(c.stroke, c.cardStroke, RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Kicker(stringResource(R.string.onb_steps_title))
             listOf(R.string.onb_step1, R.string.onb_step2, R.string.onb_step3, R.string.onb_step4).forEachIndexed { i, s ->
                 Row {
@@ -156,5 +160,7 @@ fun OnboardingScreen(onConnected: () -> Unit) {
         Text(stringResource(R.string.about_unofficial), style = V.type.bodySmall, color = c.ink3)
         Spacer(Modifier.height(32.dp))
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+    }
+    com.firatnexus.vitrin.ui.components.StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }

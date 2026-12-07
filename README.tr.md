@@ -56,6 +56,13 @@ indir, sistem yükleyicisiyle kur ve yeni sürüm yayınlandığında bildirim a
 - **Kendi güncellemesi** — Vitrin kendini `firatnexus/vitrin` release'lerinden diğer uygulamalar gibi günceller.
 - ETag / koşullu isteklerle **çevrimdışı önbellek**; geçersiz token, eksik yetki, istek sınırı ve internet
   yok durumları için net hata mesajları.
+- **Profil** — Bugün ekranındaki avatara dokun: ad, bio, konum/şirket/bağlantı; uygulama / kurulu /
+  indirme sayıları, tüm repolardaki son 5 yayın ve profil README'si (sadece metin ve bağlantılar,
+  daraltılmış başlar). "GitHub'da aç", "Token'ı değiştir" ve "Çıkış yap" burada.
+- **Beş koyu palet** (Gece mürekkebi — varsayılan, Kakao, OLED siyah, Koyu orman, Grafit), her
+  birinin uyumlu açık hali var; tüm metin çiftleri WCAG AA, birim testlerle denetlenir. Bkz. `docs/DESIGN.md`.
+- **Xiaomi / Redmi / POCO** telefonlarda tek bir "Arka planda çalışmasına izin ver" düğmesi (pil
+  muafiyeti yoksa görünür).
 - **Türkçe ve İngilizce** (sistem diline uyar, ayarlardan değiştirilebilir), koyu ve açık tema,
   **animasyonları azalt** desteği.
 

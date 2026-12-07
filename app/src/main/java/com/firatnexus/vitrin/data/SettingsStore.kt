@@ -14,10 +14,14 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore by preferencesDataStore("settings")
 
 enum class ThemeMode { System, Light, Dark }
+
+/** Colour palettes (each has a dark and a matching light variant). Default: Ink. */
+enum class PaletteId { Cocoa, Ink, Oled, Forest, Graphite }
 enum class MotionMode { System, Reduced, Full }
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.System,
+    val palette: PaletteId = PaletteId.Ink,
     val motion: MotionMode = MotionMode.System,
     val intervalHours: Int = 12,
     val lastCheck: Long = 0,
@@ -27,6 +31,7 @@ data class Settings(
 
 class SettingsStore(private val context: Context) {
     private val kTheme = stringPreferencesKey("theme")
+    private val kPalette = stringPreferencesKey("palette")
     private val kMotion = stringPreferencesKey("motion")
     private val kInterval = intPreferencesKey("interval_hours")
     private val kNotified = stringSetPreferencesKey("notified")
@@ -36,6 +41,7 @@ class SettingsStore(private val context: Context) {
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
             theme = p[kTheme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System,
+            palette = p[kPalette]?.let { runCatching { PaletteId.valueOf(it) }.getOrNull() } ?: PaletteId.Ink,
             motion = p[kMotion]?.let { runCatching { MotionMode.valueOf(it) }.getOrNull() } ?: MotionMode.System,
             intervalHours = p[kInterval] ?: 12,
             lastCheck = p[kLastCheck] ?: 0,
@@ -45,6 +51,7 @@ class SettingsStore(private val context: Context) {
 
     suspend fun current(): Settings = settings.first()
     suspend fun setTheme(m: ThemeMode) = context.dataStore.edit { it[kTheme] = m.name }
+    suspend fun setPalette(p: PaletteId) = context.dataStore.edit { it[kPalette] = p.name }
     suspend fun setMotion(m: MotionMode) = context.dataStore.edit { it[kMotion] = m.name }
     suspend fun setInterval(h: Int) = context.dataStore.edit { it[kInterval] = h }
     suspend fun setIncludePre(v: Boolean) = context.dataStore.edit { it[kPre] = v }

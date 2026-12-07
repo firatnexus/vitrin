@@ -96,7 +96,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.absoluteValue
 
 @Composable
-fun DiscoverScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
+fun DiscoverScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit, onProfile: () -> Unit = {}) {
     val container = LocalContainer.current
     val st by container.catalog.state.collectAsState()
     val installed by container.catalog.installed.collectAsState()
@@ -125,7 +125,7 @@ fun DiscoverScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
     ) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item("top") { Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars)) }
-            item("header") { TodayHeader(st.catalog?.login, st.catalog?.avatarUrl) }
+            item("header") { TodayHeader(st.catalog?.login, st.catalog?.avatarUrl, onProfile) }
             if (st.error != null && st.catalog != null) {
                 item("banner") { StatusBanner(st, onFixToken) }
             }
@@ -197,7 +197,7 @@ fun DiscoverScreen(onOpen: (AppEntry, String) -> Unit, onFixToken: () -> Unit) {
 }
 
 @Composable
-private fun TodayHeader(login: String?, avatar: String?) {
+private fun TodayHeader(login: String?, avatar: String?, onProfile: () -> Unit) {
     val ctx = LocalContext.current
     val date = remember {
         DateTimeFormatter.ofPattern("EEEE · d MMMM", Format.locale(ctx)).withZone(ZoneId.systemDefault()).format(Instant.now())
@@ -211,11 +211,15 @@ private fun TodayHeader(login: String?, avatar: String?) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.today), style = V.type.display, color = V.colors.ink)
         }
-        if (avatar != null) {
-            AsyncImage(
-                model = avatar, contentDescription = login,
-                modifier = Modifier.padding(bottom = 10.dp).size(38.dp).clip(CircleShape).background(V.colors.surfaceAlt),
-            )
+        if (login != null) {
+            // 48dp touch target around the 38dp avatar; opens the Profile page (shared element).
+            Box(
+                Modifier.padding(bottom = 5.dp).size(48.dp).clip(CircleShape)
+                    .clickable(onClickLabel = stringResource(R.string.profile_title), onClick = onProfile),
+                contentAlignment = Alignment.Center,
+            ) {
+                ProfileAvatar(avatar, login, 38.dp, Modifier.sharedIcon("avatar"))
+            }
         }
     }
 }
@@ -385,6 +389,7 @@ private fun NewTile(app: AppEntry, onOpen: (AppEntry, String) -> Unit, modifier:
     val meta = metaFor(app.key)
     val accent = accentFor(app, meta)
     val key = "new-${app.key}"
+    val glow = maxOf(V_GLOW, V.colors.accentGlow)
     val first = app.releases.lastOrNull()?.publishedInstant
     // The column itself is not clipped: the rounded clip used to cut the start of the version
     // line and the end of "… ago" (bottom corners). Only the artwork is rounded.
@@ -394,7 +399,7 @@ private fun NewTile(app: AppEntry, onOpen: (AppEntry, String) -> Unit, modifier:
                 .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.08f))))
                 .drawBehind {
                     drawCircle(
-                        Brush.radialGradient(listOf(accent.copy(alpha = V_GLOW), Color.Transparent), center = center, radius = size.minDimension * 0.55f),
+                        Brush.radialGradient(listOf(accent.copy(alpha = glow), Color.Transparent), center = center, radius = size.minDimension * 0.55f),
                         radius = size.minDimension * 0.55f,
                     )
                 },

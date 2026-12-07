@@ -35,6 +35,8 @@ data class ReleaseInfo(
     val prerelease: Boolean = false,
     val htmlUrl: String,
     val apk: ApkAsset,
+    /** Sum of download_count over all assets of this release. */
+    val downloads: Long = 0,
 ) {
     val publishedInstant: Instant? get() = publishedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
@@ -63,8 +65,20 @@ data class AppEntry(
 data class Catalog(
     val login: String,
     val avatarUrl: String? = null,
+    val profile: Profile? = null,
     val fetchedAt: Long,
     val apps: List<AppEntry>,
+)
+
+/** Public profile fields from GET /user (shown on the Profile page). */
+@Serializable
+data class Profile(
+    val name: String? = null,
+    val bio: String? = null,
+    val location: String? = null,
+    val company: String? = null,
+    val blog: String? = null,
+    val htmlUrl: String? = null,
 )
 
 /**

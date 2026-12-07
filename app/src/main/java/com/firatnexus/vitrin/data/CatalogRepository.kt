@@ -146,7 +146,14 @@ class CatalogRepository(
             }
         }.awaitAll().filterNotNull()
             .sortedByDescending { it.latest.publishedAt ?: "" }
-        Catalog(login = user.login, avatarUrl = user.avatarUrl, fetchedAt = System.currentTimeMillis(), apps = apps)
+        Catalog(
+            login = user.login, avatarUrl = user.avatarUrl,
+            profile = Profile(
+                name = user.name?.takeIf { it.isNotBlank() }, bio = user.bio?.takeIf { it.isNotBlank() },
+                location = user.location?.takeIf { it.isNotBlank() }, company = user.company?.takeIf { it.isNotBlank() },
+                blog = user.blog?.takeIf { it.isNotBlank() }, htmlUrl = user.htmlUrl,
+            ),
+            fetchedAt = System.currentTimeMillis(), apps = apps)
     }
 
     private fun toEntry(repo: RepoInfo, releases: List<GhRelease>): AppEntry? {
@@ -161,6 +168,7 @@ class CatalogRepository(
                 prerelease = r.prerelease,
                 htmlUrl = r.htmlUrl,
                 apk = ApkAsset(apk.id, apk.name, apk.size, apk.digest),
+                downloads = r.assets.sumOf { it.downloadCount },
             )
         }
         if (withApk.isEmpty()) return null
@@ -291,6 +299,15 @@ class CatalogRepository(
     lateinit var assets: RepoAssets
 
     suspend fun screenshots(app: AppEntry): List<File> = assets.screenshots(app)
+
+    /** "Change token": forget only the token's cached responses; the catalog stays until the next refresh. */
+    fun forgetConditionalCache() = gh.clearConditionalCache()
+
+    suspend fun profileReadme(login: String): String? = try {
+        gh.readme("$login/$login")
+    } catch (e: GhException) {
+        if (e.error == GhError.NotFound) null else throw e
+    }
 
     suspend fun signOut() {
         catalogStore.delete()

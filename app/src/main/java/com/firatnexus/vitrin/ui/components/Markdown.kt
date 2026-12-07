@@ -74,6 +74,33 @@ object Md {
         .replace(Regex("<img[^>]*>", RegexOption.IGNORE_CASE), "")
         .replace(Regex("<a\\s+[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", RegexOption.IGNORE_CASE)) { "[${it.groupValues[2]}](${it.groupValues[1]})" }
 
+    /**
+     * Text-and-links-only version of a README (Profile page). Every image is dropped — markdown
+     * images, linked badges, reference images and HTML <img>/<svg>/<video> — so nothing is ever
+     * fetched; leftover empty links and lines are removed too.
+     */
+    fun textOnly(src: String): String {
+        var s = src.replace("\r\n", "\n")
+            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("<(svg|video|picture|style|script)[^>]*>.*?</\\1>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), "")
+            .replace(Regex("<img[^>]*>", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("<h([1-6])[^>]*>(.*?)</h\\1>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))) {
+                "\n" + "#".repeat(it.groupValues[1].toInt()) + " " + it.groupValues[2].trim() + "\n"
+            }
+        // [![alt](img)](href) badges, then ![alt](img) and ![alt][ref] images.
+        s = s.replace(Regex("""\[\s*!\[[^\]]*]\([^)]*\)\s*]\([^)]*\)"""), "")
+            .replace(Regex("""!\[[^\]]*]\([^)]*\)"""), "")
+            .replace(Regex("""!\[[^\]]*]\[[^\]]*]"""), "")
+        s = cleanHtml(s)
+            .replace(Regex("</?[a-zA-Z][^>]*>"), "")
+            .replace(Regex("""\[\s*]\([^)]*\)"""), "")
+            .replace(Regex("""(?m)^\s*\[[^\]]+]:\s*\S+.*$"""), "")
+            .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+        return s.lines().map { it.trimEnd() }
+            .joinToString("\n")
+            .replace(Regex("\n{3,}"), "\n\n").trim()
+    }
+
     fun parse(src: String): List<Block> {
         val out = mutableListOf<Block>()
         val lines = cleanHtml(src.replace("\r\n", "\n")).lines()
