@@ -43,7 +43,14 @@ private val GeneratedHues = listOf(
 
 fun generatedAccent(name: String): Color = GeneratedHues[abs(name.lowercase().hashCode()) % GeneratedHues.size]
 
-fun accentFor(app: AppEntry, meta: AppMeta?): Color = meta?.accent?.let { Color(it) } ?: generatedAccent(app.repo.name)
+/** App accent from its icon (or the repo-name hue), pushed by the palette's saturation factor. */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun accentFor(app: AppEntry, meta: AppMeta?): Color {
+    val base = meta?.accent?.let { Color(it) } ?: generatedAccent(app.repo.name)
+    val f = com.firatnexus.vitrin.ui.theme.V.colors.accentSaturation
+    return if (f == 1f) base else Color(Contrast.saturate(base.toArgb(), f))
+}
 
 /** Label colour for text on an accent fill; pair it with [accessibleFill] for AA 4.5:1. */
 fun onAccent(accent: Color): Color = Color(Contrast.fillPair(accent.toArgb()).second)

@@ -1,28 +1,49 @@
 package com.firatnexus.vitrin.ui.theme
 
+import androidx.compose.ui.graphics.toArgb
+import com.firatnexus.vitrin.ui.components.SwitchColors
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Guards docs/DESIGN.md: every text/background pair in both palettes must pass WCAG AA (4.5:1). */
+/** Guards docs/DESIGN.md for all 5 palettes × dark/light (10 variants). */
 class ContrastTest {
-    private val light = mapOf("canvas" to 0xFFF5F0E6, "surface" to 0xFFFFFCF6, "alt" to 0xFFEBE4D7)
-    private val lightText = mapOf("ink" to 0xFF17140F, "ink2" to 0xFF4A443B, "ink3" to 0xFF675F53, "brand" to 0xFFB53A1F)
-    private val dark = mapOf("canvas" to 0xFF1C1210, "surface" to 0xFF271A16, "alt" to 0xFF35231E)
-    private val darkText = mapOf("ink" to 0xFFFFF3EA, "ink2" to 0xFFEBD5C7, "ink3" to 0xFFBC9F90, "brand" to 0xFFFF6B47)
+    private fun r(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
+        Contrast.ratio(a.toArgb(), b.toArgb())
 
-    private fun check(bgs: Map<String, Long>, fgs: Map<String, Long>) {
-        for ((bn, bg) in bgs) for ((fn, fg) in fgs) {
-            val r = Contrast.ratio(fg.toInt(), bg.toInt())
-            assertTrue("$fn on $bn = $r", r >= 4.5)
+    @Test fun everyTextPairPassesAA() {
+        for ((name, p) in Palettes.all) {
+            for ((bn, bg) in listOf("canvas" to p.canvas, "surface" to p.surface, "alt" to p.surfaceAlt)) {
+                for ((fn, fg) in listOf("ink" to p.ink, "ink2" to p.ink2, "ink3" to p.ink3, "brand" to p.brand, "positive" to p.positive, "danger" to p.danger)) {
+                    val v = r(fg, bg)
+                    assertTrue("$name: $fn on $bn = $v", v >= 4.5)
+                }
+            }
+            assertTrue("$name: onBrand", r(p.onBrand, p.brand) >= 4.5)
+            assertTrue("$name: onFresh", r(p.onFresh, p.fresh) >= 4.5)
         }
     }
 
-    @Test fun lightPalette() = check(light, lightText)
-    @Test fun darkPalette() = check(dark, darkText)
+    /** Item 3: switch states stay ≥ 3:1 (WCAG 1.4.11) against the card they sit on. */
+    @Test fun switchIsDistinguishable() {
+        for ((name, p) in Palettes.all) {
+            assertTrue("$name: on track vs card", r(SwitchColors.onTrack(p), p.surface) >= 3.0)
+            assertTrue("$name: on thumb vs track", r(SwitchColors.onThumb(p), SwitchColors.onTrack(p)) >= 3.0)
+            assertTrue("$name: off outline vs card", r(SwitchColors.offOutline(p), p.surface) >= 3.0)
+            assertTrue("$name: off outline vs off track", r(SwitchColors.offOutline(p), SwitchColors.offTrack(p)) >= 3.0)
+        }
+    }
 
-    @Test fun brandFills() {
-        assertTrue(Contrast.ratio(0xFFFFFFFF.toInt(), 0xFFB53A1F.toInt()) >= 4.5)
-        assertTrue(Contrast.ratio(0xFF120C0A.toInt(), 0xFFFF6B47.toInt()) >= 4.5)
+    /** Cards separate from the canvas: either by luminance or by the outline. */
+    @Test fun cardsSeparate() {
+        for ((name, p) in Palettes.all) {
+            val lum = r(p.surface, p.canvas)
+            val outline = r(p.cardStroke, p.canvas)
+            assertTrue("$name: surface/canvas=$lum stroke/canvas=$outline", lum >= 1.25 || outline >= 1.3)
+        }
+    }
+
+    @Test fun oledIsTrueBlack() {
+        assertTrue(Palettes.of(com.firatnexus.vitrin.data.PaletteId.Oled, true).canvas.toArgb() == 0xFF000000.toInt())
     }
 
     @Test fun anyAccentGetsAnAccessibleButton() {
@@ -35,9 +56,17 @@ class ContrastTest {
     }
 
     @Test fun ensureLiftsAccentText() {
-        for (bg in (light.values + dark.values)) for (accent in listOf(0xFF3355C2, 0xFFD9932F, 0xFF7D8A35, 0xFFE0482B, 0xFF5845B6)) {
-            val fg = Contrast.ensure(accent.toInt(), bg.toInt())
-            assertTrue(Contrast.ratio(fg, bg.toInt()) >= 4.5)
+        for ((_, p) in Palettes.all) for (bg in listOf(p.canvas, p.surface)) for (accent in listOf(0xFF3355C2, 0xFFD9932F, 0xFF7D8A35, 0xFFE0482B, 0xFF5845B6)) {
+            val fg = Contrast.ensure(Contrast.saturate(accent.toInt(), p.accentSaturation), bg.toArgb())
+            assertTrue(Contrast.ratio(fg, bg.toArgb()) >= 4.5)
         }
+    }
+
+    @Test fun saturateKeepsGreyAndBoostsColour() {
+        assertTrue(Contrast.saturate(0xFF808080.toInt(), 1.3f) == 0xFF808080.toInt())
+        assertTrue(Contrast.saturate(0xFF3355C2.toInt(), 1f) == 0xFF3355C2.toInt())
+        val boosted = Contrast.saturate(0xFF6A7FB0.toInt(), 1.25f)
+        val spread = { c: Int -> maxOf(c shr 16 and 255, c shr 8 and 255, c and 255) - minOf(c shr 16 and 255, c shr 8 and 255, c and 255) }
+        assertTrue(spread(boosted) > spread(0xFF6A7FB0.toInt()))
     }
 }

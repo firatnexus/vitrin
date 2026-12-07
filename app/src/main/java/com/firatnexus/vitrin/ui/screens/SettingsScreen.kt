@@ -67,8 +67,6 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.border
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -77,9 +75,21 @@ import com.firatnexus.vitrin.CheckResult
 import com.firatnexus.vitrin.ui.ghErrorText
 import com.firatnexus.vitrin.util.Format
 import java.time.Instant
+import android.os.PowerManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import com.firatnexus.vitrin.data.PaletteId
+import com.firatnexus.vitrin.ui.components.ButtonGroup
+import com.firatnexus.vitrin.ui.components.VitrinSwitch
+import com.firatnexus.vitrin.ui.theme.Palettes
 
 @Composable
-fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
+fun SettingsScreen(onOpenApp: (String) -> Unit, onProfile: () -> Unit) {
     val ctx = LocalContext.current
     val c = V.colors
     val container = LocalContainer.current
@@ -89,7 +99,6 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
     val st by container.catalog.state.collectAsState()
     val installed by container.catalog.installed.collectAsState()
     val meta by container.catalog.meta.collectAsState()
-    var confirmSignOut by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
@@ -123,6 +132,9 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
                 settings?.theme?.ordinal ?: 0,
                 { scope.launch { container.settings.setTheme(ThemeMode.entries[it]) } },
             )
+            Spacer(Modifier.height(18.dp))
+            Label(stringResource(R.string.set_palette))
+            PalettePicker(settings?.palette ?: PaletteId.Ink) { p -> scope.launch { container.settings.setPalette(p) } }
             Spacer(Modifier.height(18.dp))
             Label(stringResource(R.string.set_language))
             val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -168,7 +180,7 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
             var result by remember { mutableStateOf<String?>(null) }
             var resultIsError by remember { mutableStateOf(false) }
             val view = LocalView.current
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ButtonGroup {
                 CheckNowButton(checking) {
                     if (checking) return@CheckNowButton
                     checking = true
@@ -197,6 +209,11 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
                     ) { actions.appDetails() }
                 }, filled = false)
+                PillButton(stringResource(R.string.action_install_permission), {
+                    actions.safeStart(
+                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}")),
+                    ) { actions.appDetails() }
+                }, filled = false)
             }
             result?.let {
                 Text(
@@ -214,71 +231,45 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
             Spacer(Modifier.height(18.dp))
             Hairline()
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Text column takes the flexible width; the switch owns a fixed 60dp slot on the right,
+            // so the title wraps inside its column and never runs under the switch.
+            val pre = settings?.includePre == true
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .toggleable(pre, role = Role.Switch) { v -> scope.launch { container.settings.setIncludePre(v) } },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.set_include_pre), style = V.type.body, color = c.ink)
+                    Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.set_include_pre_hint), style = V.type.bodySmall, color = c.ink3)
                 }
                 Spacer(Modifier.width(12.dp))
-                Switch(
-                    checked = settings?.includePre == true,
-                    onCheckedChange = { v -> scope.launch { container.settings.setIncludePre(v) } },
-                    colors = SwitchDefaults.colors(checkedTrackColor = c.brand, checkedThumbColor = c.onBrand),
-                )
-            }
-        }
-
-        // ---- MIUI / HyperOS guide ---------------------------------------------------------
-        Group(stringResource(R.string.set_miui)) {
-            var open by remember { mutableStateOf(false) }
-            val rot by animateFloatAsState(if (open) 180f else 0f, motion(Motion.settle()), label = "r")
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.miui_intro), style = V.type.body, color = c.ink, modifier = Modifier.weight(1f))
-                Icon(Glyphs.Chevron, null, tint = c.ink3, modifier = Modifier.size(20.dp).rotate(rot))
-            }
-            AnimatedVisibility(open) {
-                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf(R.string.miui_step1, R.string.miui_step2, R.string.miui_step3, R.string.miui_step4).forEachIndexed { i, s ->
-                        Row {
-                            Text("0${i + 1}", style = V.type.label, color = c.brand, modifier = Modifier.width(30.dp).padding(top = 3.dp))
-                            Text(stringResource(s), style = V.type.bodySmall, color = c.ink2)
-                        }
-                    }
-                    Text(stringResource(R.string.miui_note), style = V.type.bodySmall, color = c.ink3)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PillButton(stringResource(R.string.action_app_settings), { actions.appDetails() }, filled = false)
-                        PillButton(stringResource(R.string.action_autostart), {
-                            val i = Intent().setComponent(
-                                ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-                            )
-                            actions.safeStart(i) { actions.appDetails() }
-                        }, filled = false)
-                    }
-                    PillButton(stringResource(R.string.action_battery), {
-                        actions.safeStart(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) { actions.appDetails() }
-                    }, filled = false)
+                Box(Modifier.width(60.dp), contentAlignment = Alignment.CenterEnd) {
+                    VitrinSwitch(checked = pre, onCheckedChange = null)
                 }
             }
         }
 
-        // ---- Account --------------------------------------------------------------------
+        // ---- Xiaomi / Redmi / POCO only ---------------------------------------------------
+        if (Background.isXiaomiFamily()) {
+            Group(stringResource(R.string.set_miui)) { XiaomiBackground() }
+        }
+
+        // ---- Profile (account lives on the Profile page) -----------------------------------
         Group(stringResource(R.string.set_account)) {
-            Text(
-                st.catalog?.login?.let { stringResource(R.string.account_signed_in, it) } ?: stringResource(R.string.account_token_saved),
-                style = V.type.body, color = c.ink,
-            )
-            Text(stringResource(R.string.account_privacy), style = V.type.bodySmall, color = c.ink3, modifier = Modifier.padding(top = 6.dp))
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(R.string.action_change_token), { confirmSignOut = true }, filled = false)
-                PillButton(stringResource(R.string.action_install_permission), {
-                    actions.safeStart(
-                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}")),
-                    ) { actions.appDetails() }
-                }, filled = false)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onProfile).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ProfileAvatar(st.catalog?.avatarUrl, st.catalog?.login, 32.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    st.catalog?.login?.let { stringResource(R.string.profile_row, it) } ?: stringResource(R.string.profile_title),
+                    style = V.type.body, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Icon(Glyphs.Chevron, null, tint = c.ink3, modifier = Modifier.size(20.dp).rotate(-90f))
             }
         }
 
@@ -307,27 +298,6 @@ fun SettingsScreen(onSignedOut: () -> Unit, onOpenApp: (String) -> Unit) {
         Spacer(Modifier.height(40.dp))
     }
 
-    if (confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            containerColor = c.surface,
-            title = { Text(stringResource(R.string.signout_title), style = V.type.titleSmall, color = c.ink) },
-            text = { Text(stringResource(R.string.signout_body), style = V.type.body, color = c.ink2) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSignOut = false
-                    scope.launch {
-                        container.tokens.clear()
-                        container.catalog.signOut()
-                        onSignedOut()
-                    }
-                }) { Text(stringResource(R.string.action_continue), color = c.brand, style = V.type.button) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.action_dismiss), color = c.ink, style = V.type.button) }
-            },
-        )
-    }
 }
 
 @Composable
@@ -335,16 +305,19 @@ private fun CheckNowButton(checking: Boolean, onClick: () -> Unit) {
     val c = V.colors
     Row(
         Modifier.clip(RoundedCornerShape(50)).border(1.dp, c.hairline, RoundedCornerShape(50))
-            .clickable(enabled = !checking, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+            .clickable(enabled = !checking, onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (checking) {
-            CircularProgressIndicator(Modifier.size(16.dp), color = c.brand, strokeWidth = 2.dp, trackColor = c.hairline)
-            Spacer(Modifier.width(10.dp))
+        // The spinner slot is always reserved so the button's width doesn't jump (and the
+        // button group doesn't flip between row and stack) while a check runs.
+        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+            if (checking) CircularProgressIndicator(Modifier.size(16.dp), color = c.brand, strokeWidth = 2.dp, trackColor = c.hairline)
         }
+        Spacer(Modifier.width(10.dp))
         Text(
             stringResource(if (checking) R.string.check_running else R.string.action_check_now),
-            style = V.type.button, color = c.ink,
+            style = V.type.button, color = c.ink, maxLines = 1, softWrap = false,
         )
     }
 }
@@ -356,7 +329,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
         Kicker(title)
         Spacer(Modifier.height(12.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(V.colors.surface).padding(20.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(V.colors.surface).border(V.colors.stroke, V.colors.cardStroke, RoundedCornerShape(24.dp)).padding(20.dp),
         ) { content() }
     }
 }
@@ -364,4 +337,112 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun Label(text: String) {
     Text(text, style = V.type.subtitle, color = V.colors.ink, modifier = Modifier.padding(bottom = 10.dp))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PalettePicker(selected: PaletteId, onPick: (PaletteId) -> Unit) {
+    val c = V.colors
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PaletteId.entries.forEach { id ->
+            val p = Palettes.of(id, c.isDark)
+            val on = id == selected
+            Row(
+                Modifier.clip(RoundedCornerShape(50))
+                    .border(if (on) 2.dp else 1.dp, if (on) c.brand else c.hairline, RoundedCornerShape(50))
+                    .selectable(on, role = Role.RadioButton) { onPick(id) }
+                    .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Preview: canvas disc, a surface half and the palette's brand dot.
+                Box(Modifier.size(28.dp).clip(CircleShape).background(p.canvas).border(1.dp, p.hairline, CircleShape)) {
+                    Box(Modifier.align(Alignment.BottomEnd).size(28.dp, 14.dp).background(p.surfaceAlt))
+                    Box(Modifier.align(Alignment.Center).size(12.dp).clip(CircleShape).background(p.brand))
+                    if (p.fresh != p.brand) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(7.dp).clip(CircleShape).background(p.fresh))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(paletteName(id)), style = V.type.button, color = c.ink, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
+fun paletteName(id: PaletteId): Int = when (id) {
+    PaletteId.Cocoa -> R.string.palette_cocoa
+    PaletteId.Ink -> R.string.palette_ink
+    PaletteId.Oled -> R.string.palette_oled
+    PaletteId.Forest -> R.string.palette_forest
+    PaletteId.Graphite -> R.string.palette_graphite
+}
+
+/** Background-run helpers for Xiaomi-family phones (MIUI / HyperOS). */
+object Background {
+    fun isXiaomiFamily(): Boolean {
+        val m = (Build.MANUFACTURER.orEmpty() + " " + Build.BRAND.orEmpty()).lowercase(java.util.Locale.ROOT)
+        return listOf("xiaomi", "redmi", "poco").any { it in m }
+    }
+
+    fun isExempt(ctx: android.content.Context): Boolean =
+        (ctx.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager)
+            ?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+
+    /** Opens the most direct screen that exists: system exemption dialog → MIUI battery saver → list → app info. */
+    fun open(ctx: android.content.Context, actions: com.firatnexus.vitrin.ui.AppActions) {
+        val pkg = ctx.packageName
+        val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$pkg"))
+        val miui = Intent().setComponent(ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"))
+            .putExtra("package_name", pkg)
+            .putExtra("package_label", ctx.getString(R.string.app_name))
+        val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        actions.safeStart(request) {
+            actions.safeStart(miui) {
+                actions.safeStart(list) { actions.appDetails() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun XiaomiBackground() {
+    val ctx = LocalContext.current
+    val c = V.colors
+    val actions = LocalActions.current
+    var exempt by remember { mutableStateOf(Background.isExempt(ctx)) }
+    // Re-check when coming back from the system screen.
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) exempt = Background.isExempt(ctx)
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    if (exempt) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(c.positive))
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.bg_ok), style = V.type.bodySmall, color = c.ink2)
+        }
+        return
+    }
+    Text(stringResource(R.string.bg_intro), style = V.type.bodySmall, color = c.ink2)
+    Spacer(Modifier.height(12.dp))
+    PillButton(stringResource(R.string.bg_allow), { Background.open(ctx, actions) }, Modifier.fillMaxWidth(), color = c.brand)
+    var open by remember { mutableStateOf(false) }
+    val rot by animateFloatAsState(if (open) 180f else 0f, motion(Motion.settle()), label = "r")
+    Spacer(Modifier.height(8.dp))
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.bg_how), style = V.type.body, color = c.ink, modifier = Modifier.weight(1f))
+        Icon(Glyphs.Chevron, null, tint = c.ink3, modifier = Modifier.size(20.dp).rotate(rot))
+    }
+    AnimatedVisibility(open) {
+        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(R.string.bg_step1, R.string.bg_step2, R.string.bg_step3).forEach {
+                Text(stringResource(it), style = V.type.bodySmall, color = c.ink2)
+            }
+        }
+    }
 }

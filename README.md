@@ -57,6 +57,13 @@ version is published.
 - **Self-update** — Vitrin updates itself from `firatnexus/vitrin` releases like any other app.
 - **Offline cache** with ETag / conditional requests; clear errors for invalid token, missing
   permission, rate limit and no internet.
+- **Profile** — tap the avatar on Today: name, bio, location/company/link, apps / installed /
+  downloads, the 5 latest releases across all repos and your profile README (text and links only,
+  starts collapsed). "Open on GitHub", "Change token" and "Sign out" live here.
+- **Five dark palettes** (Night ink — default, Cocoa, OLED black, Deep forest, Graphite), each with
+  a matching light variant; all text pairs WCAG AA, checked in unit tests. See `docs/DESIGN.md`.
+- **Xiaomi / Redmi / POCO** phones get a single "Allow running in the background" button (only
+  shown when the battery exemption is missing).
 - **Turkish and English** (follows the system, switchable in Settings), dark and light themes,
   **reduce motion** support.
 

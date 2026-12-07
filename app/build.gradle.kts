@@ -6,7 +6,7 @@ plugins {
 }
 
 // CI passes -PvName=0.2.0 -PvCode=<run number>. Local builds fall back to defaults.
-val vName: String = (project.findProperty("vName") as String?)?.takeIf { it.isNotBlank() } ?: "0.2.0"
+val vName: String = (project.findProperty("vName") as String?)?.takeIf { it.isNotBlank() } ?: "0.3.0"
 val vCode: Int = (project.findProperty("vCode") as String?)?.toIntOrNull() ?: 1
 
 android {

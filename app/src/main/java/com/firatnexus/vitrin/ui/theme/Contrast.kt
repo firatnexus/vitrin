@@ -41,6 +41,41 @@ object Contrast {
         return c
     }
 
+    /** Scales HSL saturation by [factor] (clamped), keeping hue and lightness. */
+    fun saturate(argb: Int, factor: Float): Int {
+        if (factor == 1f) return argb
+        val r = ((argb shr 16) and 0xFF) / 255f
+        val g = ((argb shr 8) and 0xFF) / 255f
+        val b = (argb and 0xFF) / 255f
+        val mx = maxOf(r, g, b)
+        val mn = minOf(r, g, b)
+        val l = (mx + mn) / 2f
+        val d = mx - mn
+        if (d == 0f) return argb
+        var s = if (l > 0.5f) d / (2f - mx - mn) else d / (mx + mn)
+        var h = when (mx) {
+            r -> (g - b) / d + (if (g < b) 6f else 0f)
+            g -> (b - r) / d + 2f
+            else -> (r - g) / d + 4f
+        } / 6f
+        s = (s * factor).coerceIn(0f, 1f)
+        fun hue(p: Float, q: Float, t0: Float): Float {
+            var t = t0
+            if (t < 0f) t += 1f
+            if (t > 1f) t -= 1f
+            return when {
+                t < 1f / 6f -> p + (q - p) * 6f * t
+                t < 1f / 2f -> q
+                t < 2f / 3f -> p + (q - p) * (2f / 3f - t) * 6f
+                else -> p
+            }
+        }
+        val q = if (l < 0.5f) l * (1f + s) else l + s - l * s
+        val p = 2f * l - q
+        fun ch(v: Float) = (v * 255f + 0.5f).toInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (ch(hue(p, q, h + 1f / 3f)) shl 16) or (ch(hue(p, q, h)) shl 8) or ch(hue(p, q, h - 1f / 3f))
+    }
+
     const val DARK_ON = 0xFF120C0A.toInt()
     const val LIGHT_ON = 0xFFFFFFFF.toInt()
 

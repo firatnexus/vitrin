@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +65,7 @@ fun InstallPermissionScreen(pendingKey: String?, onDone: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         Text(stringResource(R.string.perm_body), style = V.type.body, color = c.ink2)
         Spacer(Modifier.height(20.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface).border(c.stroke, c.cardStroke, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(R.string.perm_step1, R.string.perm_step2, R.string.perm_step3).forEachIndexed { i, s ->
                 Row {
                     Text("0${i + 1}", style = V.type.label, color = c.brand, modifier = Modifier.width(30.dp).padding(top = 3.dp))
